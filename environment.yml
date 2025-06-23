@@ -1,0 +1,19 @@
+
+name: sample-backend
+channels:
+  - defaults
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - fastapi
+      - uvicorn
+      - sqlalchemy
+      - psycopg2-binary
+      - celery
+      - httpx
+      - pydantic
+      - pandas
+      - openpyxl
+      - jupyter
