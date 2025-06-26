@@ -3,9 +3,10 @@
 from sqlalchemy import Column, String, Integer, Date, Float, Text, ForeignKey, Enum, TIMESTAMP
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import declarative_base
+from app.models.base_model import BaseModel
 import uuid
 
-Base = declarative_base()
+Base = declarative_base(cls=BaseModel)
 
 class User(Base):
     __tablename__ = 'users'
