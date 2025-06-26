@@ -9,6 +9,7 @@ from datetime import date
 class SampleBase(BaseModel):
     sample_name: str
     project_id: uuid.UUID
+    project_name: str
     status: str
     sample_type: Optional[str] = None
     benchling_id: Optional[str] = None
