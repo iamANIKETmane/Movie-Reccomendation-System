@@ -3,6 +3,8 @@ from sqlalchemy import engine_from_config, pool
 from alembic import context
 import os
 from dotenv import load_dotenv
+from app.models import Base  
+from app.models import samples, projects, locations, users, scores, shipments
 
 # Load environment variables
 load_dotenv()
@@ -19,8 +21,6 @@ DATABASE_URL = f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NA
 config = context.config
 fileConfig(config.config_file_name)
 config.set_main_option("sqlalchemy.url", DATABASE_URL)
-
-from app.models import Base  # adjust import path if needed
 
 target_metadata = Base.metadata
 

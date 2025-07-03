@@ -1,4 +1,12 @@
+from .base_model import Base
 from sqlalchemy.orm import declarative_base
-from .base_model import BaseModel
 
-Base = declarative_base(cls=BaseModel)
+#Base = declarative_base(cls=BaseModel)
+
+# Explicitly import all models so Alembic can detect them
+from .users import User
+from .projects import Project
+from .locations import Location
+from .shipments import Shipment
+from .scores import Score
+from .samples import Sample
