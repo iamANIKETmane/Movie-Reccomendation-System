@@ -1,17 +1,34 @@
 from sqlalchemy import text
+from app.db.session import SessionLocal, engine
 import streamlit as st
 import pandas as pd
 import datetime
 import difflib
 import os
-from app.db.session import SessionLocal, engine
 import requests
+import uuid
+
+API_BASE = "http://localhost:8000"  # Or your deployed server URL
 
 #Setup UI
 st.set_page_config(page_title="Sample Dashboard", layout="wide")
 st.title("Sample Tracking Dashboard")
 
 # Utility functions
+def convert_uuid_columns_to_str(df):
+    for col in df.columns:
+        if df[col].dtype == "object" and any(isinstance(val, uuid.UUID) for val in df[col].dropna()):
+            df[col] = df[col].astype(str)
+    return df
+
+def save_link_via_api(project: str, link: str):
+    try:
+        response = requests.post(f"{API_BASE}/documents", json={"project": project, "link": link})
+        response.raise_for_status()
+        st.success("Link saved successfully.")
+    except Exception as e:
+        st.error(f"Failed to save link: {e}")
+
 def fetch_table(table_name):
     try:
         with SessionLocal() as session:
@@ -19,6 +36,27 @@ def fetch_table(table_name):
         return result
     except Exception as e:
         st.error(f"Error fetching data: {e}")
+        return pd.DataFrame()
+    
+def fetch_samples():
+    try:
+        resp = requests.get(f"{API_BASE}/samples")
+        if resp.status_code == 200:
+            return pd.DataFrame(resp.json())
+        else:
+            st.error(f"Failed to fetch samples: {resp.status_code}")
+            return pd.DataFrame()
+    except Exception as e:
+        st.error(f"Request failed: {e}")
+        return pd.DataFrame()
+
+def fetch_sample_requests():
+    try:
+        response = requests.get(f"{API_BASE}/requests")  # adjust endpoint name as needed
+        response.raise_for_status()
+        return pd.DataFrame(response.json())
+    except Exception as e:
+        st.error(f"Error fetching requests: {e}")
         return pd.DataFrame()
 
 def get_all_table_names():
@@ -32,10 +70,23 @@ def get_all_table_names():
         st.error(f"Error fetching table names: {e}")
         return []
     
+def import_samples_via_api(df: pd.DataFrame):
+    records = df.to_dict(orient="records")
+    successes, failures = 0, 0
+    for record in records:
+        response = requests.post(f"{API_BASE}/samples", json=record)
+        if response.status_code == 200:
+            successes += 1
+        else:
+            failures += 1
+    st.success(f"Imported {successes} samples.")
+    if failures:
+        st.warning(f"{failures} samples failed to import.")
+
 def process_sample_import(user_df: pd.DataFrame):
-    target_df = fetch_table("samples")
+    target_df = convert_uuid_columns_to_str(fetch_samples())
     if target_df.empty:
-        st.warning("Target table 'samples' not available.")
+        st.warning("No reference data to match against.")
         return
 
     corrected_columns = {}
@@ -49,12 +100,16 @@ def process_sample_import(user_df: pd.DataFrame):
         else:
             st.warning(f"No match found for column '{col}'")
             if st.checkbox(f"Request admin approval to add '{col}'?", key=f"approve_{col}"):
+
                 st.info("Admin has been notified for approval.")
             else:
                 unmatched_columns.append(col)
 
     user_df.rename(columns=corrected_columns, inplace=True)
     user_df.drop(columns=unmatched_columns, inplace=True)
+
+    if st.button("Confirm Import"):
+        import_samples_via_api(user_df)
 
     if st.button("Confirm Import"):
         try:
@@ -69,7 +124,7 @@ tab1, tab2, tab3, tab4 = st.tabs(["View & Filter", "Import", "Link Documents", "
 # --- View & Filter Tab ---
 with tab1:
     st.header("View and Filter Samples")
-    df = fetch_table("samples")
+    df = convert_uuid_columns_to_str(fetch_table("samples"))
     if not df.empty:
         categories = df.columns.tolist()
         filter_container = st.container()
@@ -86,7 +141,7 @@ with tab1:
         st.dataframe(filtered_df)
         st.download_button("Download Filtered Table", filtered_df.to_csv(index=False), "filtered_samples.csv")
         if st.button("Reset Filters"):
-            st.experimental_rerun()
+            st.rerun()
     else:
         st.warning("No data found in 'samples' table.")
 
@@ -138,9 +193,9 @@ with tab4:
     end_date = st.date_input("End Date")
 
     if st.button("Submit Request"):
-        existing_requests = fetch_table("sample_requests")
+        existing_requests = convert_uuid_columns_to_str(fetch_sample_requests())
         overlap = existing_requests[
-            (existing_requests["sample_number"] == request_sample) &
+            (existing_requests["sample_id"] == request_sample) &
             (
                 (existing_requests["start_date"] <= str(end_date)) &
                 (existing_requests["end_date"] >= str(start_date))
@@ -151,7 +206,7 @@ with tab4:
         try:
             with SessionLocal() as session:
                 session.execute(text("""
-                    INSERT INTO sample_requests (project, sample_number, start_date, end_date, status)
+                    INSERT INTO sample_requests (project, sample_id, start_date, end_date, status)
                     VALUES (:project, :sample, :start, :end, :status)
                 """), {
                     "project": request_project,
