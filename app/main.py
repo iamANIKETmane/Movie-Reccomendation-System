@@ -2,12 +2,11 @@
 # app/main.py
 # -----------------------------
 from fastapi import FastAPI
-from app.api import routes_samples, routes_admin
+from app.api.router import router as api_router
 
 app = FastAPI(title="Sample Tracking System", version="1.0")
 
-app.include_router(routes_samples.router)
-app.include_router(routes_admin.router)
+app.include_router(api_router)
 
 @app.get("/help", tags=["meta"])
 def help_info():

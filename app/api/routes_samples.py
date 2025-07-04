@@ -19,7 +19,7 @@
 # -----------------------------
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
-from app import crud, schemas
+from app.models.samples import Sample  # import the real model
 from app.dependencies import get_db
 from typing import List
 import csv
@@ -62,15 +62,15 @@ def export_samples(
     format: str = "csv",
     db: Session = Depends(get_db)
 ):
-    query = db.query(schemas.Sample)
+    query = db.query(Sample)
     if project_id:
-        query = query.filter(schemas.Sample.project_id == project_id)
+        query = query.filter(Sample.project_id == project_id)
     if status:
-        query = query.filter(schemas.Sample.status == status)
+        query = query.filter(Sample.status == status)
     if sample_type:
-        query = query.filter(schemas.Sample.sample_type == sample_type)
+        query = query.filter(Sample.sample_type == sample_type)
     if benchling_id:
-        query = query.filter(schemas.Sample.benchling_id == benchling_id)
+        query = query.filter(Sample.benchling_id == benchling_id)
 
     samples = query.offset(skip).limit(limit).all()
     if not samples:

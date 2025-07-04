@@ -1,5 +1,5 @@
 # -----------------------------
-# app/schemas.py
+# app/samples.py
 # -----------------------------
 from pydantic import BaseModel, Field, EmailStr
 from typing import Optional
@@ -21,6 +21,7 @@ class SampleCreate(SampleBase):
     pass
 
 class Sample(SampleBase):
+    id: uuid.UUID
     sample_id: uuid.UUID
     class Config:
         orm_mode = True
