@@ -4,7 +4,7 @@ import pandas as pd
 import datetime
 import difflib
 import os
-from app.db.session import SessionLocal
+from app.db.session import SessionLocal, engine
 
 #Setup UI
 st.set_page_config(page_title="Sample Dashboard", layout="wide")
@@ -30,6 +30,37 @@ def get_all_table_names():
     except Exception as e:
         st.error(f"Error fetching table names: {e}")
         return []
+    
+def process_sample_import(user_df: pd.DataFrame):
+    target_df = fetch_table("samples")
+    if target_df.empty:
+        st.warning("Target table 'samples' not available.")
+        return
+
+    corrected_columns = {}
+    unmatched_columns = []
+
+    for col in user_df.columns:
+        matches = difflib.get_close_matches(col, target_df.columns, n=1, cutoff=0.7)
+        if matches:
+            new_name = st.selectbox(f"Match for '{col}'", [col, matches[0]], key=col)
+            corrected_columns[col] = new_name
+        else:
+            st.warning(f"No match found for column '{col}'")
+            if st.checkbox(f"Request admin approval to add '{col}'?", key=f"approve_{col}"):
+                st.info("Admin has been notified for approval.")
+            else:
+                unmatched_columns.append(col)
+
+    user_df.rename(columns=corrected_columns, inplace=True)
+    user_df.drop(columns=unmatched_columns, inplace=True)
+
+    if st.button("Confirm Import"):
+        try:
+            user_df.to_sql("samples", con=engine, if_exists='append', index=False)
+            st.success("Data imported successfully!")
+        except Exception as e:
+            st.error(f"Failed to import data: {e}")
 
 # --- Tabs ---
 tab1, tab2, tab3, tab4 = st.tabs(["View & Filter", "Import", "Link Documents", "Request Samples"])
@@ -61,34 +92,27 @@ with tab1:
 # --- Import Tab ---
 with tab2:
     st.header("Import Sample Data")
-    uploaded_file = st.file_uploader("Upload CSV File", type=["csv"])
-    if uploaded_file:
-        user_df = pd.read_csv(uploaded_file)
-        target_df = fetch_table("samples")
-        if not target_df.empty:
-            corrected_columns = {}
-            unmatched_columns = []
-            for col in user_df.columns:
-                matches = difflib.get_close_matches(col, target_df.columns, n=1, cutoff=0.7)
-                if matches:
-                    new_name = st.selectbox(f"Match for '{col}'", [col, matches[0]])
-                    corrected_columns[col] = new_name
-                else:
-                    st.warning(f"No match found for column '{col}'")
-                    if st.checkbox(f"Request admin approval to add '{col}'?"):
-                        st.info("Admin has been notified for approval.")
-                    else:
-                        unmatched_columns.append(col)
-            user_df.rename(columns=corrected_columns, inplace=True)
-            user_df.drop(columns=unmatched_columns, inplace=True)
-            if st.button("Confirm Import"):
-                try:
-                    user_df.to_sql("samples", con=engine, if_exists='append', index=False)
-                    st.success("Data imported successfully!")
-                except Exception as e:
-                    st.error(f"Failed to import data: {e}")
-        else:
-            st.warning("Target table 'samples' not available.")
+    
+    import_method = st.radio("Import method:", ["Upload CSV", "From URL"])
+
+    if import_method == "Upload CSV":
+        uploaded_file = st.file_uploader("Upload CSV File", type=["csv"])
+        if uploaded_file:
+            try:
+                df = pd.read_csv(uploaded_file)
+                st.success("CSV uploaded successfully!")
+                process_sample_import(df)
+            except Exception as e:
+                st.error(f"Failed to read uploaded CSV: {e}")
+    elif import_method == "From URL":
+        url = st.text_input("Paste Direct Download CSV URL")
+        if url:
+            try:
+                df = pd.read_csv(url)
+                st.success("CSV loaded!")
+                process_sample_import(df)
+            except Exception as e:
+                st.error(f"Failed to load CSV from URL: {e}")
 
 # --- Link Documents Tab ---
 with tab3:
