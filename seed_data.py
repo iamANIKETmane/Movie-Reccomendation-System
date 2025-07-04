@@ -18,7 +18,7 @@ def seed():
         # Create a user
         user = User(
             name="Test User",
-            email="testuser@example.com",
+            email="test_that_user3@example.com",
             role="Admin"
         )
         db.add(user)
@@ -39,7 +39,7 @@ def seed():
         # Create a location
         location = Location(
             name="Test Freezer",
-            type="Storage",
+            location_type="Storage",
             address="123 Lab Ave",
             contact_info="test@example.com"
         )
@@ -50,20 +50,24 @@ def seed():
         # Create a sample
         sample = Sample(
             sample_name="Sample A1",
+            sample_id=uuid.uuid4(),
             status="stored",
             sample_type="tissue",
+            project_id=project.id,
+            project_name=project.project_name,
             benchling_id="BNCH-001",
             received_date=datetime.utcnow().date(),
             current_location=location.id,
             notes="Initial test sample"
         )
 
-        db.add(location)
+        db.add(sample)
         db.commit()
-        db.refresh(location)
+        db.refresh(sample)
         
         # Create a score
         score = Score(
+            sample_id=sample.sample_id,  
             time_to_sample=0,
             preciousness=0,
             priority_level=0,
@@ -82,8 +86,9 @@ def seed():
         
         # Create a shipment
         shipment = Shipment(
-            from_location = uuid.uuid4(),
-            to_location = uuid.uuid4(),
+            from_location = location.id,
+            to_location = location.id,
+            sample_id = sample.id,
             ship_date = date.today(),
             arrival_date = date.today(),
             tracking_number = "1",

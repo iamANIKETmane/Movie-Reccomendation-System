@@ -2,16 +2,15 @@
 
 from sqlalchemy import Column, String, Integer, Date, Float, Text, ForeignKey, Enum, TIMESTAMP
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import declarative_base
-from app.models import Base
+#from sqlalchemy.orm import declarative_base
+from . import Base
 import uuid
 
 class Score(Base):
     __tablename__ = 'scores'
     #__disable_id__ = True  # Disable inherited 'id' column from Base    
 
-    #sample_id = Column(UUID(as_uuid=True), ForeignKey('samples.id'), primary_key=True)
-    sample_id = Column(UUID(as_uuid=True), ForeignKey('samples.id'))
+    sample_id = Column(UUID(as_uuid=True), ForeignKey('samples.id'), unique=True)
     time_to_sample = Column(Integer)
     preciousness = Column(Integer)
     priority_level = Column(Integer)

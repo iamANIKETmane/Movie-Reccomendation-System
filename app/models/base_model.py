@@ -1,4 +1,4 @@
-#Other models inheret some basic fielfs from BaseModel, such as id, created_at, updated_at, created_by, and updated_by.
+# Other models inherit some basic fields from BaseModel, such as id, created_at, updated_at, created_by, and updated_by.
 # This BaseModel can be used as a base class for other models in the application.
 
 from sqlalchemy import Column, TIMESTAMP, Boolean, ForeignKey
@@ -13,8 +13,6 @@ class BaseModel:
 
     @declared_attr
     def id(cls):
-        if getattr(cls, '__disable_id__', False):
-            return None
         return Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
 
     @declared_attr
@@ -40,4 +38,4 @@ class BaseModel:
         return f"<{self.__class__.__name__}>"
 
 # BaseModel serves as a base class for all models in the application.
-Base = declarative_base(cls=BaseModel)
+#Base = declarative_base(cls=BaseModel)

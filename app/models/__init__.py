@@ -1,12 +1,12 @@
-from .base_model import Base
+from .base_model import BaseModel
 from sqlalchemy.orm import declarative_base
 
-#Base = declarative_base(cls=BaseModel)
+Base = declarative_base(cls=BaseModel)
 
 # Explicitly import all models so Alembic can detect them
-from .users import User
-from .projects import Project
-from .locations import Location
-from .shipments import Shipment
-from .scores import Score
-from .samples import Sample
+from .users import User                #no dependencies
+from .locations import Location        #no dependencies
+from .projects import Project          #depends on users
+from .samples import Sample            #depends on projects, locations
+from .shipments import Shipment        #depends on samples
+from .scores import Score              #depends on samples
