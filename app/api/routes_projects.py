@@ -12,12 +12,16 @@
 #     "description": "Tracking samples for region-specific EM analysis",
 #     "owner_id": "<user_uuid>"
 #   }
-
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
+from app import crud, schemas
 from app.dependencies import get_db
-from app import schemas, crud
 from typing import List
+import uuid
+
+# 👇 Direct schema imports from split files
+from app.schemas.projects import Project, ProjectCreate
+from app.crud import get_project, create_project, delete_project  # 
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 

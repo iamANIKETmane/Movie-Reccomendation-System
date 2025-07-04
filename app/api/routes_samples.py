@@ -19,12 +19,14 @@
 # -----------------------------
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
-from app.models.samples import Sample  # import the real model
+from app import crud, schemas
 from app.dependencies import get_db
 from typing import List
-import csv
-import io
 import uuid
+
+# 👇 Direct schema imports from split files
+from app.schemas.samples import Sample, SampleCreate
+from app.crud import get_sample, get_samples, create_sample, delete_sample  # 
 
 router = APIRouter(prefix="/samples", tags=["samples"])
 

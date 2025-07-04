@@ -10,10 +10,9 @@
 #
 # In case of failure:
 #   HTTP 500 with error detail
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from app.dependencies import get_db
-from fastapi import HTTPException, Request
 import logging
 
 router = APIRouter(prefix="/admin", tags=["admin"])

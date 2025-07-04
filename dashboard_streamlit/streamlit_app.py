@@ -5,6 +5,7 @@ import datetime
 import difflib
 import os
 from app.db.session import SessionLocal, engine
+import requests
 
 #Setup UI
 st.set_page_config(page_title="Sample Dashboard", layout="wide")
