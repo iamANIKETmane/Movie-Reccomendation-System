@@ -11,8 +11,9 @@ import chardet
 from io import BytesIO, IOBase
 from jose import jwt, JWTError
 
-API_BASE = "http://localhost:8000"  # Or your deployed server URL
-SSO_LOGIN_URL = "http://localhost:/login"  # Adjust to match your FastAPI host/port
+#API_BASE = "http://localhost:8000"  # Or your deployed server URL
+API_BASE = "http://127.0.0.1:8000/login"
+SSO_LOGIN_URL = "http://127.0.0.1:8000/login"
 SECRET_KEY = os.getenv("APP_SECRET", "super-secret")  # Same as backend
 ALGORITHM = "HS256"
 

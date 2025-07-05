@@ -1,6 +1,6 @@
 # app/models/user.py
 
-from sqlalchemy import Column, String,Boolean
+from sqlalchemy import Column, String,Boolean, Enum
 from sqlalchemy.dialects.postgresql import UUID
 #from sqlalchemy.orm import declarative_base
 from . import Base
