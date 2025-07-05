@@ -3,10 +3,12 @@
 # -----------------------------
 from fastapi import FastAPI
 from app.api.router import router as api_router
+from app.api.auth_sso import router as sso_router
 
 app = FastAPI(title="Sample Tracking System", version="1.0")
 
 app.include_router(api_router)
+app.include_router(sso_router)
 
 @app.get("/help", tags=["meta"])
 def help_info():

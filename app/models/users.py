@@ -1,6 +1,6 @@
 # app/models/user.py
 
-from sqlalchemy import Column, String, Integer, Date, Float, Text, ForeignKey, Enum, TIMESTAMP
+from sqlalchemy import Column, String,Boolean
 from sqlalchemy.dialects.postgresql import UUID
 #from sqlalchemy.orm import declarative_base
 from . import Base
@@ -13,6 +13,11 @@ class User(Base):
     name = Column(String, nullable=False)
     email = Column(String, unique=True, nullable=False)
     role = Column(Enum('Admin', 'Researcher', 'Viewer', name='user_roles'))
+
+    # New fields for enterprise login
+    sso_provider = Column(String, nullable=True)   # e.g. "okta", "azure"
+    sso_subject = Column(String, nullable=True)    # subject identifier from the IdP
+    is_active = Column(Boolean, default=True)
 
     project_type = Column(String)
 
