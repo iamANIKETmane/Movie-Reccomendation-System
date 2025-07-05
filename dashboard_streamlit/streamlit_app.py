@@ -7,6 +7,8 @@ import difflib
 import os
 import requests
 import uuid
+import chardet
+from io import BytesIO, IOBase
 
 API_BASE = "http://localhost:8000"  # Or your deployed server URL
 
@@ -118,6 +120,44 @@ def process_sample_import(user_df: pd.DataFrame):
         except Exception as e:
             st.error(f"Failed to import data: {e}")
 
+def is_url(source) -> bool:
+    return isinstance(source, str) and urlparse(source).scheme in ["http", "https"]
+
+def load_file(source) -> pd.DataFrame:
+    def try_read_csv(data: bytes) -> pd.DataFrame:
+        # Attempt to detect encoding
+        result = chardet.detect(data)
+        encoding = result["encoding"] or "utf-8"
+        try:
+            return pd.read_csv(BytesIO(data), encoding=encoding)
+        except UnicodeDecodeError:
+            return pd.read_csv(BytesIO(data), encoding="latin1")
+
+    if isinstance(source, IOBase):  # Streamlit uploaded file
+        ext = source.name.lower()
+        data = source.read()
+        source.seek(0)  # reset stream
+        if ext.endswith(".csv"):
+            return try_read_csv(data)
+        elif ext.endswith(".xlsx"):
+            return pd.read_excel(source)
+        else:
+            raise ValueError("Unsupported file type. Use CSV or XLSX.")
+    
+    elif is_url(source):  # Remote file
+        resp = requests.get(source)
+        resp.raise_for_status()
+        content = resp.content
+        if source.endswith(".csv"):
+            return try_read_csv(content)
+        elif source.endswith(".xlsx"):
+            return pd.read_excel(BytesIO(content))
+        else:
+            raise ValueError("Unsupported remote file type. Use CSV or XLSX.")
+    
+    else:
+        raise ValueError("Unsupported file source.")
+    
 # --- Tabs ---
 tab1, tab2, tab3, tab4 = st.tabs(["View & Filter", "Import", "Link Documents", "Request Samples"])
 
@@ -147,28 +187,31 @@ with tab1:
 
 # --- Import Tab ---
 with tab2:
-    st.header("Import Sample Data")
-    
-    import_method = st.radio("Import method:", ["Upload CSV", "From URL"])
+    st.header("📥 Import Sample Data")
 
-    if import_method == "Upload CSV":
-        uploaded_file = st.file_uploader("Upload CSV File", type=["csv"])
+    import_method = st.radio("Choose import method:", ["Upload File", "From URL"])
+
+    file_source = None
+
+    if import_method == "Upload File":
+        uploaded_file = st.file_uploader("Upload a CSV or XLSX file", type=["csv", "xlsx"])
         if uploaded_file:
-            try:
-                df = pd.read_csv(uploaded_file)
-                st.success("CSV uploaded successfully!")
-                process_sample_import(df)
-            except Exception as e:
-                st.error(f"Failed to read uploaded CSV: {e}")
+            file_source = uploaded_file
+
     elif import_method == "From URL":
-        url = st.text_input("Paste Direct Download CSV URL")
+        url = st.text_input("Enter direct URL to a CSV or XLSX file")
         if url:
-            try:
-                df = pd.read_csv(url)
-                st.success("CSV loaded!")
-                process_sample_import(df)
-            except Exception as e:
-                st.error(f"Failed to load CSV from URL: {e}")
+            file_source = url
+
+    if file_source:
+        try:
+            df = load_file(file_source)
+            st.success("✅ File loaded successfully!")
+            st.dataframe(df.head())  # Preview first few rows
+            process_sample_import(df)
+        except Exception as e:
+            st.error(f"❌ Failed to load file: {e}")
+
 
 # --- Link Documents Tab ---
 with tab3:
