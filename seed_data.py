@@ -18,7 +18,7 @@ def seed():
         # Create a user
         user = User(
             name="Test User",
-            email="test_that_user3@example.com",
+            email="test_that_user7@example.com",
             role="Admin"
         )
         db.add(user)
@@ -50,14 +50,13 @@ def seed():
         # Create a sample
         sample = Sample(
             sample_name="Sample A1",
-            sample_id=uuid.uuid4(),
             status="stored",
             sample_type="tissue",
             project_id=project.id,
             project_name=project.project_name,
             benchling_id="BNCH-001",
             received_date=datetime.utcnow().date(),
-            current_location=location.id,
+            location_id=location.id,
             notes="Initial test sample"
         )
 
@@ -67,7 +66,7 @@ def seed():
         
         # Create a score
         score = Score(
-            sample_id=sample.sample_id,  
+            sample_id=sample.id,  
             time_to_sample=0,
             preciousness=0,
             priority_level=0,

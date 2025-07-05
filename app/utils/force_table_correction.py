@@ -1,0 +1,14 @@
+## Force table correction script for SampleTracking app
+## for debugging Alembic migration issues
+## populates the database with the latest schema and correct tables
+
+from app.models import Base
+from sqlalchemy import create_engine
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+DATABASE_URL = f"postgresql://{os.getenv('DB_USER')}:{os.getenv('DB_PASSWORD')}@{os.getenv('DB_HOST')}:{os.getenv('DB_PORT')}/{os.getenv('DB_NAME')}"
+
+engine = create_engine(DATABASE_URL)
+Base.metadata.create_all(engine)

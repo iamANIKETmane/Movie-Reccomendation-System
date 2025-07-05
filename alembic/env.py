@@ -1,35 +1,43 @@
 from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 from alembic import context
-import os
-from dotenv import load_dotenv
+#from dotenv import load_dotenv
 from app.models import Base  
 from app.models import samples, projects, locations, users, scores, shipments
 
 # Load environment variables
-load_dotenv()
+#load_dotenv()
 
 # Construct DB URL
-DB_USER = os.getenv("DB_USER")
-DB_PASSWORD = os.getenv("DB_PASSWORD")
-DB_HOST = os.getenv("DB_HOST", "localhost")
-DB_PORT = os.getenv("DB_PORT", "5432")
-DB_NAME = os.getenv("DB_NAME")
-DATABASE_URL = f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
+#DB_USER = os.getenv("DB_USER")
+#DB_PASSWORD = os.getenv("DB_PASSWORD")
+#DB_HOST = os.getenv("DB_HOST", "localhost")
+#DB_PORT = os.getenv("DB_PORT", "5432")
+#DB_NAME = os.getenv("DB_NAME")
+#DATABASE_URL = f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
 
 # Alembic Config object
 config = context.config
 fileConfig(config.config_file_name)
-config.set_main_option("sqlalchemy.url", DATABASE_URL)
+#config.set_main_option("sqlalchemy.url", DATABASE_URL)
 
 target_metadata = Base.metadata
 
+#def run_migrations_offline():
+#    url = config.get_main_option("sqlalchemy.url")
+#    context.configure(url=url, target_metadata=target_metadata, literal_binds=True)
+#    with context.begin_transaction():
+#        context.run_migrations()
 def run_migrations_offline():
     url = config.get_main_option("sqlalchemy.url")
-    context.configure(url=url, target_metadata=target_metadata, literal_binds=True)
+    context.configure(
+        url=url,
+        target_metadata=target_metadata,
+        literal_binds=True,
+    )
     with context.begin_transaction():
         context.run_migrations()
-
+        
 def run_migrations_online():
     connectable = engine_from_config(
         config.get_section(config.config_ini_section),

@@ -1,3 +1,8 @@
+from pydantic import BaseModel
+from uuid import UUID
+from typing import Optional
+from datetime import date
+
 class ShipmentBase(BaseModel):
     sample_id: UUID
     from_location: UUID
@@ -7,6 +12,7 @@ class ShipmentBase(BaseModel):
     tracking_number: Optional[str] = None
     carrier: Optional[str] = None
     status: Optional[str] = None
+    
     project_type: Optional[str] = None
 
 class ShipmentCreate(ShipmentBase):

@@ -10,14 +10,14 @@ import uuid
 class Sample(Base):
     __tablename__ = 'samples'
     
-    sample_id = Column(UUID(as_uuid=True), default=uuid.uuid4, unique=True, index=True)
     sample_name = Column(String, nullable=False)
+    sample_id = Column(UUID(as_uuid=True), default=uuid.uuid4, unique=True, index=True)
+    sample_type = Column(String, nullable=False)  # e.g., 'blood', 'tissue', etc.
     project_id = Column(UUID(as_uuid=True), ForeignKey('projects.id'))
     project_name = Column(String, nullable=False)  # 'blood', 'tissue', etc.
     study = Column(String, nullable=True)  # optional general field
     study_id = Column(String, nullable=True)  # optional general field
     status = Column(Enum('in transit', 'stored', 'used', 'archived', name='sample_statuses'))
-    sample_type = Column(String)
     provider = Column(String, nullable=True)  # optional general field
     source = Column(String, nullable=True)  # optional general field
     n_aliquots = Column(Integer, nullable=True)  # optional general field
@@ -30,8 +30,10 @@ class Sample(Base):
     breed = Column(String, nullable=True)  # optional general field
     benchling_id = Column(String)
     received_date = Column(Date)
-    current_location = Column(UUID(as_uuid=True), ForeignKey('locations.id'))
     notes = Column(Text)
+    temperature = Column(Float, nullable=True)  # optional general field
+    location_id = Column(UUID(as_uuid=True), ForeignKey('locations.id'))
+    location = Column(String, nullable=True)  # optional general field
     created_at = Column(TIMESTAMP)
     
     project_type = Column(String)

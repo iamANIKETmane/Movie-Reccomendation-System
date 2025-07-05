@@ -1,8 +1,8 @@
-"""clean intial
+"""empty message
 
-Revision ID: af65435ccce8
+Revision ID: f1a8244594b4
 Revises: 
-Create Date: 2025-07-03 22:32:04.175114
+Create Date: 2025-07-04 23:08:09.834246
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = 'af65435ccce8'
+revision: str = 'f1a8244594b4'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -36,9 +36,9 @@ def upgrade() -> None:
     sa.ForeignKeyConstraint(['created_by'], ['users.id'], ),
     sa.ForeignKeyConstraint(['updated_by'], ['users.id'], ),
     sa.PrimaryKeyConstraint('id'),
-    sa.UniqueConstraint('email'),
-    sa.UniqueConstraint('user_id')
+    sa.UniqueConstraint('email')
     )
+    op.create_index(op.f('ix_users_user_id'), 'users', ['user_id'], unique=True)
     op.create_table('locations',
     sa.Column('location_id', sa.UUID(), nullable=True),
     sa.Column('name', sa.String(), nullable=False),
@@ -56,6 +56,7 @@ def upgrade() -> None:
     sa.ForeignKeyConstraint(['updated_by'], ['users.id'], ),
     sa.PrimaryKeyConstraint('id')
     )
+    op.create_index(op.f('ix_locations_location_id'), 'locations', ['location_id'], unique=True)
     op.create_table('projects',
     sa.Column('project_id', sa.UUID(), nullable=True),
     sa.Column('project_name', sa.String(), nullable=False),
@@ -71,18 +72,18 @@ def upgrade() -> None:
     sa.ForeignKeyConstraint(['created_by'], ['users.id'], ),
     sa.ForeignKeyConstraint(['owner_id'], ['users.id'], ),
     sa.ForeignKeyConstraint(['updated_by'], ['users.id'], ),
-    sa.PrimaryKeyConstraint('id'),
-    sa.UniqueConstraint('project_id')
+    sa.PrimaryKeyConstraint('id')
     )
+    op.create_index(op.f('ix_projects_project_id'), 'projects', ['project_id'], unique=True)
     op.create_table('samples',
     sa.Column('sample_id', sa.UUID(), nullable=True),
     sa.Column('sample_name', sa.String(), nullable=False),
+    sa.Column('sample_type', sa.String(), nullable=False),
     sa.Column('project_id', sa.UUID(), nullable=True),
     sa.Column('project_name', sa.String(), nullable=False),
     sa.Column('study', sa.String(), nullable=True),
     sa.Column('study_id', sa.String(), nullable=True),
     sa.Column('status', sa.Enum('in transit', 'stored', 'used', 'archived', name='sample_statuses'), nullable=True),
-    sa.Column('sample_type', sa.String(), nullable=True),
     sa.Column('provider', sa.String(), nullable=True),
     sa.Column('source', sa.String(), nullable=True),
     sa.Column('n_aliquots', sa.Integer(), nullable=True),
@@ -95,8 +96,10 @@ def upgrade() -> None:
     sa.Column('breed', sa.String(), nullable=True),
     sa.Column('benchling_id', sa.String(), nullable=True),
     sa.Column('received_date', sa.Date(), nullable=True),
-    sa.Column('current_location', sa.UUID(), nullable=True),
     sa.Column('notes', sa.Text(), nullable=True),
+    sa.Column('temperature', sa.Float(), nullable=True),
+    sa.Column('location_id', sa.UUID(), nullable=True),
+    sa.Column('location', sa.String(), nullable=True),
     sa.Column('created_at', sa.TIMESTAMP(), nullable=True),
     sa.Column('project_type', sa.String(), nullable=True),
     sa.Column('is_deleted', sa.Boolean(), nullable=True),
@@ -105,12 +108,12 @@ def upgrade() -> None:
     sa.Column('created_by', sa.UUID(), nullable=True),
     sa.Column('updated_by', sa.UUID(), nullable=True),
     sa.ForeignKeyConstraint(['created_by'], ['users.id'], ),
-    sa.ForeignKeyConstraint(['current_location'], ['locations.id'], ),
+    sa.ForeignKeyConstraint(['location_id'], ['locations.id'], ),
     sa.ForeignKeyConstraint(['project_id'], ['projects.id'], ),
     sa.ForeignKeyConstraint(['updated_by'], ['users.id'], ),
-    sa.PrimaryKeyConstraint('id'),
-    sa.UniqueConstraint('sample_id')
+    sa.PrimaryKeyConstraint('id')
     )
+    op.create_index(op.f('ix_samples_sample_id'), 'samples', ['sample_id'], unique=True)
     op.create_table('scores',
     sa.Column('sample_id', sa.UUID(), nullable=True),
     sa.Column('time_to_sample', sa.Integer(), nullable=True),
@@ -121,9 +124,9 @@ def upgrade() -> None:
     sa.Column('metadata_completeness', sa.Integer(), nullable=True),
     sa.Column('downstream_impact', sa.Integer(), nullable=True),
     sa.Column('cost_to_run', sa.Integer(), nullable=True),
+    sa.Column('recommendation', sa.Enum('Yes', 'No', 'Review', name='recommendation_statuses'), nullable=True),
     sa.Column('previous_failures', sa.Integer(), nullable=True),
     sa.Column('weighted_score', sa.Float(), nullable=True),
-    sa.Column('recommendation', sa.Enum('Yes', 'No', 'Review', name='recommendation_statuses'), nullable=True),
     sa.Column('project_type', sa.String(), nullable=True),
     sa.Column('is_deleted', sa.Boolean(), nullable=True),
     sa.Column('id', sa.UUID(), nullable=False),
@@ -132,7 +135,7 @@ def upgrade() -> None:
     sa.Column('created_by', sa.UUID(), nullable=True),
     sa.Column('updated_by', sa.UUID(), nullable=True),
     sa.ForeignKeyConstraint(['created_by'], ['users.id'], ),
-    sa.ForeignKeyConstraint(['sample_id'], ['samples.sample_id'], ),
+    sa.ForeignKeyConstraint(['sample_id'], ['samples.id'], ),
     sa.ForeignKeyConstraint(['updated_by'], ['users.id'], ),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('sample_id')
@@ -167,8 +170,12 @@ def downgrade() -> None:
     # ### commands auto generated by Alembic - please adjust! ###
     op.drop_table('shipments')
     op.drop_table('scores')
+    op.drop_index(op.f('ix_samples_sample_id'), table_name='samples')
     op.drop_table('samples')
+    op.drop_index(op.f('ix_projects_project_id'), table_name='projects')
     op.drop_table('projects')
+    op.drop_index(op.f('ix_locations_location_id'), table_name='locations')
     op.drop_table('locations')
+    op.drop_index(op.f('ix_users_user_id'), table_name='users')
     op.drop_table('users')
     # ### end Alembic commands ###

@@ -1,4 +1,9 @@
+from pydantic import BaseModel
+from uuid import UUID
+from typing import Optional
+
 class LocationBase(BaseModel):
+    location_id: Optional[UUID] = None
     name: str
     location_type: str
     address: Optional[str] = None

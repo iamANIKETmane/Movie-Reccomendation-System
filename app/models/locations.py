@@ -14,7 +14,6 @@ class Location(Base):
     location_type = Column(Enum('Storage', 'Transit', name='location_type'))
     address = Column(Text)
     contact_info = Column(Text)
-
     project_type = Column(String)
 
     __mapper_args__ = {

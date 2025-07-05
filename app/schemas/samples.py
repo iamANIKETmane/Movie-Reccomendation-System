@@ -3,25 +3,42 @@
 # -----------------------------
 from pydantic import BaseModel, Field, EmailStr
 from typing import Optional
-import uuid
+from uuid import UUID
+from typing import Optional
 from datetime import date
 
 class SampleBase(BaseModel):
     sample_name: str
-    project_id: uuid.UUID
+    sample_id: UUID = Field(default_factory=UUID)
+    sample_type: str
+    project_id: Optional[UUID]
     project_name: str
+    study: Optional[str] = None
+    study_id: Optional[str] = None
     status: str
-    sample_type: Optional[str] = None
+    provider: Optional[str] = None
+    source: Optional[str] = None
+    n_aliquots: Optional[int] = None
+    timepoint: Optional[str] = None
+    transplant_length: Optional[str] = None
+    model_org: Optional[str] = None
+    organ: Optional[str] = None
+    knockout: Optional[str] = None
+    product: Optional[str] = None
+    breed: Optional[str] = None
     benchling_id: Optional[str] = None
     received_date: Optional[date] = None
-    current_location: Optional[uuid.UUID] = None
     notes: Optional[str] = None
+    temperature:Optional[int] = None
+    location_id: Optional[UUID] = None
+    location: Optional[str] = None
+    created_at: Optional[date] = None
 
 class SampleCreate(SampleBase):
     pass
 
 class Sample(SampleBase):
-    id: uuid.UUID
-    sample_id: uuid.UUID
+    id: UUID
+    sample_id: UUID
     class Config:
-        orm_mode = True
+        from_attributes = True

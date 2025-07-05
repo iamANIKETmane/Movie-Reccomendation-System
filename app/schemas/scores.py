@@ -1,3 +1,7 @@
+from pydantic import BaseModel
+from uuid import UUID
+from typing import Optional
+
 class ScoreBase(BaseModel):
     sample_id: UUID
     time_to_sample: Optional[int]
@@ -9,8 +13,9 @@ class ScoreBase(BaseModel):
     downstream_impact: Optional[int]
     cost_to_run: Optional[int]
     previous_failures: Optional[int]
-    weighted_score: Optional[float]
     recommendation: Optional[str]
+    weighted_score: Optional[float]
+
     project_type: Optional[str] = None
 
 class ScoreCreate(ScoreBase):

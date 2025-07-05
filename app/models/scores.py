@@ -10,7 +10,8 @@ class Score(Base):
     __tablename__ = 'scores'
     #__disable_id__ = True  # Disable inherited 'id' column from Base    
 
-    sample_id = Column(UUID(as_uuid=True), ForeignKey('samples.id'), unique=True)
+    sample_id = Column(UUID(as_uuid=True), ForeignKey('samples.id'), nullable=False)
+
     time_to_sample = Column(Integer)
     preciousness = Column(Integer)
     priority_level = Column(Integer)
@@ -19,9 +20,9 @@ class Score(Base):
     metadata_completeness = Column(Integer)
     downstream_impact = Column(Integer)
     cost_to_run = Column(Integer)
+    recommendation = Column(Enum('Yes', 'No', 'Review', name='recommendation_statuses'))
     previous_failures = Column(Integer)
     weighted_score = Column(Float)
-    recommendation = Column(Enum('Yes', 'No', 'Review', name='recommendation_statuses'))
 
     project_type = Column(String)
 

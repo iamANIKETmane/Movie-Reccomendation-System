@@ -20,9 +20,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 from app import crud, schemas
+from app.schemas.samples import Sample
 from app.dependencies import get_db
 from typing import List
 import uuid
+import io
+import csv
 
 # 👇 Direct schema imports from split files
 from app.schemas.samples import Sample, SampleCreate
@@ -30,26 +33,19 @@ from app.crud import get_sample, get_samples, create_sample, delete_sample  #
 
 router = APIRouter(prefix="/samples", tags=["samples"])
 
-@router.get("/", response_model=List[schemas.Sample])
+@router.get("/", response_model=List[Sample])
 def list_samples(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     return crud.get_samples(db, skip=skip, limit=limit)
 
-@router.get("/{sample_id}", response_model=schemas.Sample)
-def read_sample(sample_id: uuid.UUID, db: Session = Depends(get_db)):
-    db_sample = crud.get_sample(db, sample_id)
-    if db_sample is None:
-        raise HTTPException(status_code=404, detail="Sample not found")
-    return db_sample
-
-@router.delete("/{sample_id}", response_model=schemas.Sample)
+@router.delete("/{sample_id}", response_model=Sample)
 def delete_sample(sample_id: uuid.UUID, db: Session = Depends(get_db)):
     sample = crud.delete_sample(db, sample_id)
     if not sample:
         raise HTTPException(status_code=404, detail="Sample not found")
     return sample
 
-@router.post("/", response_model=schemas.Sample)
-def create_sample(sample: schemas.SampleCreate, db: Session = Depends(get_db)):
+@router.post("/", response_model=Sample)
+def create_sample(sample:SampleCreate, db: Session = Depends(get_db)):
     return crud.create_sample(db, sample)
 
 @router.get("/export", response_class=Response)
@@ -57,10 +53,29 @@ def create_sample(sample: schemas.SampleCreate, db: Session = Depends(get_db)):
 def export_samples(
     skip: int = 0,
     limit: int = 100,
-    project_id: uuid.UUID = None,
-    status: str = None,
+    sample_name: str = None,
     sample_type: str = None,
+    project_id: uuid.UUID = None,
+    project_name: str = None,
+    study: str = None,
+    study_id: str = None,
+    status: str = None,
+    provider: str = None,
+    source: str = None,
+    n_aliquots: int = None,
+    timepoint: str = None,
+    transplant_length: str = None,
+    model_org: str = None,
+    organ: str = None,
+    knockout: str = None,
+    product: str = None,
+    breed: str = None,
     benchling_id: str = None,
+    received_date: str = None,
+    notes: str = None,
+    temperature: int = None,
+    location_id: uuid.UUID = None,
+    location: str = None,
     format: str = "csv",
     db: Session = Depends(get_db)
 ):
@@ -114,3 +129,10 @@ def export_samples(
         response.headers["Content-Disposition"] = "attachment; filename=samples_export.csv"
         return response
     return response
+
+@router.get("/{sample_id}", response_model=Sample)
+def read_sample(sample_id: uuid.UUID, db: Session = Depends(get_db)):
+    db_sample = crud.get_sample(db, sample_id)
+    if db_sample is None:
+        raise HTTPException(status_code=404, detail="Sample not found")
+    return db_sample

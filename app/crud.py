@@ -2,11 +2,18 @@
 # app/crud.py
 # -----------------------------
 from sqlalchemy.orm import Session
-from . import models, schemas
+from . import models
+from app.schemas.samples import SampleCreate
+from app.schemas.locations import LocationCreate
+from app.schemas.projects import ProjectCreate
+from app.schemas.shipments import ShipmentCreate
+from app.schemas.users import UserCreate
+from app.schemas.scores import ScoreCreate
+
 import uuid
 
 #SAMPLES CRUD OPERATIONS
-def create_sample(db: Session, sample: schemas.SampleCreate) -> models.Sample:
+def create_sample(db: Session, sample: SampleCreate) -> models.Sample:
     db_sample = models.Sample(**sample.dict())
     db.add(db_sample)
     db.commit()
@@ -27,7 +34,7 @@ def delete_sample(db: Session, sample_id: uuid.UUID):
     return sample
 
 #LOCATIONS CRUD OPERATIONS
-def create_location(db: Session, location: schemas.LocationCreate) -> models.Location:
+def create_location(db: Session, location: LocationCreate) -> models.Location:
     db_location = models.Location(**location.dict())
     db.add(db_location)
     db.commit()
@@ -51,7 +58,7 @@ def delete_location(db: Session, location_id: uuid.UUID):
     return location
 
 # Project CRUD
-def create_project(db: Session, project: schemas.ProjectCreate) -> models.Project:
+def create_project(db: Session, project:ProjectCreate) -> models.Project:
     db_project = models.Project(**project.dict())
     db.add(db_project)
     db.commit()
@@ -75,7 +82,7 @@ def delete_project(db: Session, project_id: uuid.UUID):
     return project
 
 # Shipment CRUD
-def create_shipment(db: Session, shipment: schemas.ShipmentCreate) -> models.Shipment:
+def create_shipment(db: Session, shipment:ShipmentCreate) -> models.Shipment:
     db_shipment = models.Shipment(**shipment.dict())
     db.add(db_shipment)
     db.commit()
@@ -98,7 +105,7 @@ def delete_shipment(db: Session, shipment_id: uuid.UUID):
     return shipment
 
 # User CRUD
-def create_user(db: Session, user: schemas.UserCreate) -> models.User:
+def create_user(db: Session, user:UserCreate) -> models.User:
     db_user = models.User(**user.dict())
     db.add(db_user)
     db.commit()
@@ -122,7 +129,7 @@ def delete_user(db: Session, user_id: uuid.UUID):
     return user
 
 # Score CRUD
-def create_score(db: Session, score: schemas.ScoreCreate) -> models.Score:
+def create_score(db: Session, score:ScoreCreate) -> models.Score:
     db_score = models.Score(**score.dict())
     db.add(db_score)
     db.commit()
@@ -137,6 +144,11 @@ def get_score(db: Session, score_id: uuid.UUID) -> models.Score:
 def get_scores(db: Session, skip: int = 0, limit: int = 100):
     return db.query(models.Score).offset(skip).limit(limit).all()
 
+def read_score(db: Session, skip: int = 0, limit: int = 100):
+    return db.query(models.Score).offset(skip).limit(limit).all()
+
+def list_scores(db: Session, skip: int = 0, limit: int = 100):
+    return db.query(models.Score).offset(skip).limit(limit).all()
 
 def delete_score(db: Session, score_id: uuid.UUID):
     score = db.query(models.Score).filter(models.Score.id == score_id).first()

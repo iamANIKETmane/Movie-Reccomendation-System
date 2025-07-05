@@ -19,3 +19,7 @@ def help_info():
         "docs_url": "http://localhost:8000/docs",
         "example_task_call": "from app.background import example_task; example_task.delay('run this')"
     }
+
+@app.get("/")
+def read_root():
+    return {"message": "Welcome to the Sample Tracking API"}

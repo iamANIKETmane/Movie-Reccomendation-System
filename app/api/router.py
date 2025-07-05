@@ -7,7 +7,7 @@ from app.api import (
     routes_locations,
     routes_shipments,
     routes_scores,
-    routes_users
+    #routes_users
 )
 
 router = APIRouter()
@@ -18,4 +18,4 @@ router.include_router(routes_admin.router)
 router.include_router(routes_locations.router)
 router.include_router(routes_shipments.router)
 router.include_router(routes_scores.router)
-router.include_router(routes_users.router)
+#router.include_router(routes_users.router)

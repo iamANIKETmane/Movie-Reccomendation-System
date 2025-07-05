@@ -4,6 +4,7 @@ from pydantic import BaseModel, EmailStr
 from uuid import UUID
 
 class UserBase(BaseModel):
+    user_id: UUID
     name: str
     email: EmailStr
     role: str
@@ -14,4 +15,4 @@ class UserCreate(UserBase):
 class User(UserBase):
     id: UUID
     class Config:
-        orm_mode = True
+        from_attributes = True
