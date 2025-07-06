@@ -1,5 +1,4 @@
-from dashboard_streamlit.ui import landing, view_samples
-from dashboard_streamlit.ui import view_samples, import_samples, link_documents
+from dashboard_streamlit.ui import landing, view_samples, import_samples, link_documents, request_samples
 import streamlit as st
 
 if "user" not in st.session_state:
@@ -11,10 +10,11 @@ else:
     st.title("Sample Tracking Dashboard")
     st.write(f"✅ Logged in as **{st.session_state['user']['email']}**")
 
-    view_samples.render()
+    tab1, tab2, tab3, tab4 = st.tabs([
+        "View & Filter", "Import", "Link Documents", "Request Samples"
+    ])
 
-...
-
-view_samples.render()
-import_samples.render()
-link_documents.render()
+    with tab1: view_samples.render()
+    with tab2: import_samples.render()
+    with tab3: link_documents.render()
+    with tab4: request_samples.render()

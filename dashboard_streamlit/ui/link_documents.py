@@ -1,6 +1,5 @@
 import streamlit as st
-from sqlalchemy import text
-from app.db.session import SessionLocal
+from dashboard_streamlit.services.api import post_linked_document
 
 def render():
     st.header("Link to External Documents")
@@ -8,13 +7,6 @@ def render():
     doc_link = st.text_input("Document Link (Google Drive, Dropbox, etc.)")
 
     if st.button("Save Link"):
-        try:
-            with SessionLocal() as session:
-                session.execute(
-                    text("INSERT INTO linked_documents (project, link) VALUES (:project, :link)"),
-                    {"project": project, "link": doc_link}
-                )
-                session.commit()
+        result = post_linked_document(project, doc_link)
+        if result:
             st.success("Link saved successfully.")
-        except Exception as e:
-            st.error(f"Failed to save link: {e}")
