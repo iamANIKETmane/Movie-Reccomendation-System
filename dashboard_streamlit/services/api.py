@@ -90,3 +90,18 @@ def post_linked_document(project: str, link: str):
     except Exception as e:
         st.error(f"Failed to save document link: {e}")
         return None
+    
+def post_sample_request(project: str, sample_id: str, start_date, end_date, status="pending"):
+    try:
+        resp = requests.post(f"{API_BASE}/sample-requests", json={
+            "project": project,
+            "sample_id": sample_id,
+            "start_date": str(start_date),
+            "end_date": str(end_date),
+            "status": status
+        })
+        resp.raise_for_status()
+        return resp.json()
+    except Exception as e:
+        st.error(f"Failed to submit request: {e}")
+        return None
