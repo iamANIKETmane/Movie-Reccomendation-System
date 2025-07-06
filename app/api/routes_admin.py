@@ -12,7 +12,7 @@
 #   HTTP 500 with error detail
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
-from app.dependencies import get_db
+from app.db.session import get_db
 import logging
 
 router = APIRouter(prefix="/admin", tags=["admin"])

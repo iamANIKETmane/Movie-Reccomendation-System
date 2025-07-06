@@ -1,13 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
-from app.dependencies import get_db
+from app.db.session import get_db
 from app import crud
 from typing import List
 import csv
 import io
 import uuid
 
-# 👇 Direct schema imports from split files
+# Direct schema imports from split files
 from app.schemas.shipments import Shipment, ShipmentCreate
 from app.crud import get_shipment, get_shipments, create_shipment, delete_shipment  # 
 

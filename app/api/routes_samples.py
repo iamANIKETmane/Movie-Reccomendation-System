@@ -21,7 +21,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 from app import crud, schemas
 from app.schemas.samples import Sample
-from app.dependencies import get_db
+from app.db.session import get_db
 from typing import List
 import uuid
 import io

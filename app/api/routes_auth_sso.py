@@ -8,11 +8,14 @@ from app.admin.user_tools import create_user
 from jose import jwt
 import os
 from datetime import datetime, timedelta
+from app.core.settings import settings
+from app.db.session import get_db
+
+SECRET_KEY = settings.SECRET_KEY
+ALGORITHM = settings.ALGORITHM
 
 router = APIRouter()
 
-SECRET_KEY = os.getenv("APP_SECRET", "super-secret")
-ALGORITHM = "HS256"
 
 def get_db():
     db = SessionLocal()
@@ -32,7 +35,8 @@ async def fake_login_redirect():
         name="Justin Little",
         role="admin"
     )
-    return RedirectResponse(url=f"http://localhost:8501/dashboard?token={token}")
+    #return RedirectResponse(url=f"http://localhost:8501/dashboard?token={token}")
+    return RedirectResponse(url=f"http://localhost:8501/?token={token}")
 
 @router.get("/auth/callback")
 async def auth_callback(request: Request, db: Session = Depends(get_db)):

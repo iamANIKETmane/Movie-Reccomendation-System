@@ -1,9 +1,9 @@
 import streamlit as st
 import pandas as pd
 from dashboard_streamlit.services.api import fetch_samples
-from dashboard_streamlit.utils import convert_uuid
-from dashboard_streamlit.utils import fuzzy_match_columns
-from dashboard_streamlit.services import load_file
+from dashboard_streamlit.utils.convert_uuid import convert_uuid
+from dashboard_streamlit.utils.match import fuzzy_match_columns
+from dashboard_streamlit.services.file_loader import load_file
 
 def process_sample_import(user_df: pd.DataFrame):
     target_df = convert_uuid(fetch_samples())

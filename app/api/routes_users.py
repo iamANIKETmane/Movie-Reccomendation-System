@@ -4,7 +4,7 @@ from typing import List
 from app.models.users import User as UserModel
 from app.schemas.users import User as UserSchema, UserCreate
 from app import crud
-from app.dependencies import get_db
+from app.db.session import get_db
 
 router = APIRouter(prefix="/users", tags=["users"])
 

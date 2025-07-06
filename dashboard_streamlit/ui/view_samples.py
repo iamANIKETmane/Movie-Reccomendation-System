@@ -1,6 +1,6 @@
 import streamlit as st
 from dashboard_streamlit.services.api import fetch_table
-from dashboard_streamlit.utils import convert_uuid
+from dashboard_streamlit.utils.convert_uuid import convert_uuid
 
 def render():
     st.header("View and Filter Samples")

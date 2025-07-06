@@ -1,8 +1,9 @@
 import pandas as pd
 import requests
 import streamlit as st
-from dashboard_streamlit.config import API_BASE
+from app.core.settings import settings
 
+API_BASE = settings.API_BASE
 # -------- Samples --------
 
 def fetch_samples():

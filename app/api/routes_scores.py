@@ -1,9 +1,9 @@
 # app/api/routes_scores.py
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app import crud, schemas
 from app.schemas.scores import Score,ScoreCreate
-from app.dependencies import get_db
+from app.db.session import get_db
 from typing import List
 import uuid
 

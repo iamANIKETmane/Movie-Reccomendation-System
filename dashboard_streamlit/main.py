@@ -1,5 +1,8 @@
 from dashboard_streamlit.ui import landing, view_samples, import_samples, link_documents, request_samples
 import streamlit as st
+from dashboard_streamlit.auth import check_login_token
+
+check_login_token()
 
 if "user" not in st.session_state:
     landing.render()
