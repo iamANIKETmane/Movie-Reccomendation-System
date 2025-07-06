@@ -11,47 +11,8 @@ import chardet
 from io import BytesIO, IOBase
 from jose import jwt, JWTError
 
-#API_BASE = "http://localhost:8000"  # Or your deployed server URL
-API_BASE = "http://127.0.0.1:8000/login"
-SSO_LOGIN_URL = "http://127.0.0.1:8000/login"
-SECRET_KEY = os.getenv("APP_SECRET", "super-secret")  # Same as backend
-ALGORITHM = "HS256"
-
 params = st.query_params
 
-# Only decode token if user not already in session
-if "token" in params and "login_checked" not in st.session_state:
-    token = params["token"]
-    try:
-        decoded = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        st.session_state["user"] = {
-            "email": decoded["sub"],
-            "name": decoded.get("name"),
-            "role": decoded.get("role"),
-        }
-        st.session_state["login_checked"] = True  # Prevent rerun loop
-        st.query_params.clear()
-        st.rerun()
-    except JWTError:
-        st.error("❌ Invalid or expired login token. Please log in again.")
-        st.stop()
-
-#so ugly, need to modularize this app
-def render_landing():
-    st.set_page_config(page_title="Sample Tracking | Login", layout="centered")
-
-    st.title("🧪 Sample Tracking System")
-    st.markdown("Welcome! Please log in with your institutional account to continue.")
-
-    if st.button("🔐 Log in with NYU Langone account"):
-        st.markdown(f"[Click here if not redirected]({SSO_LOGIN_URL})", unsafe_allow_html=True)
-        st.query_params["redirect"] = "yes"
-        st.rerun()
-
-    if st.query_params.get("redirect") == "yes":
-        st.markdown(f"""
-            <meta http-equiv="refresh" content="0;url={SSO_LOGIN_URL}">
-        """, unsafe_allow_html=True)
 #Setup UI
 # --- Route user to landing or dashboard ---
 if "user" not in st.session_state:

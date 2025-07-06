@@ -1,10 +1,10 @@
 import streamlit as st
 from dashboard_streamlit.services.api import fetch_table
-from dashboard_streamlit.utils.convert import convert_uuid_columns_to_str
+from dashboard_streamlit.utils import convert_uuid
 
 def render():
     st.header("View and Filter Samples")
-    df = convert_uuid_columns_to_str(fetch_table("samples"))
+    df = convert_uuid(fetch_table("samples"))
     if not df.empty:
         categories = df.columns.tolist()
         filters = {}

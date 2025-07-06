@@ -1,8 +1,8 @@
 # app/api/routes_locations.py
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.schemas.locations import Location
-from app import crud, schemas
+from app import crud
 from app.dependencies import get_db
 from typing import List
 import uuid

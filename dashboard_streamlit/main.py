@@ -1,5 +1,6 @@
 from dashboard_streamlit.ui import landing, view_samples
-
+from dashboard_streamlit.ui import view_samples, import_samples, link_documents
+import streamlit as st
 
 if "user" not in st.session_state:
     landing.render()
@@ -11,3 +12,9 @@ else:
     st.write(f"✅ Logged in as **{st.session_state['user']['email']}**")
 
     view_samples.render()
+
+...
+
+view_samples.render()
+import_samples.render()
+link_documents.render()
