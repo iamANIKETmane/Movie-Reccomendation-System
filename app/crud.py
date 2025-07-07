@@ -9,6 +9,7 @@ from app.schemas.projects import ProjectCreate
 from app.schemas.shipments import ShipmentCreate
 from app.schemas.users import UserCreate
 from app.schemas.scores import ScoreCreate
+from app.schemas.documents import LinkedDocumentCreate
 
 import uuid
 

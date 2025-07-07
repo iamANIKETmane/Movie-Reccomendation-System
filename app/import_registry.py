@@ -1,26 +1,56 @@
 import importlib
 import inspect
 import pkgutil
-from app import schemas, crud
+from app import models,schemas, crud
+import logging
 
-import_registry = {}
+logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO)
 
-# Discover all schema modules (e.g., app.schemas.samples, app.schemas.projects)
-for _, module_name, _ in pkgutil.iter_modules(schemas.__path__, schemas.__name__ + "."):
+# Track mismatches
+missing_registry = []
+missing_schemas = []
+missing_crud_fns = []
+
+# Discover all model modules
+for _, module_name, _ in pkgutil.iter_modules(models.__path__, models.__name__ + "."):
+    table_name = module_name.split(".")[-1]  # e.g. samples
+    expected_schema = table_name.capitalize() + "Create"
+    expected_crud_fn = f"create_{table_name}"
+
+    # Check import_registry
+    if table_name not in import_registry:
+        missing_registry.append(table_name)
+
+    # Check schema
     try:
-        mod = importlib.import_module(module_name)
-        table_name = module_name.split(".")[-1]  # e.g., "samples"
-        schema_name = table_name.capitalize() + "Create"  # e.g., "SampleCreate"
+        schema_mod = importlib.import_module(f"{schemas.__name__}.{table_name}")
+        schema_class = getattr(schema_mod, expected_schema, None)
+        if not schema_class:
+            missing_schemas.append((table_name, expected_schema))
+    except ModuleNotFoundError:
+        missing_schemas.append((table_name, f"(no module {table_name})"))
 
-        # Find schema class
-        schema_class = getattr(mod, schema_name, None)
-        create_fn_name = f"create_{table_name}"
-        create_fn = getattr(crud, create_fn_name, None)
+    # Check CRUD function
+    create_fn = getattr(crud, expected_crud_fn, None)
+    if not create_fn:
+        missing_crud_fns.append((table_name, expected_crud_fn))
 
-        if schema_class and create_fn:
-            import_registry[table_name] = {
-                "schema": schema_class,
-                "create_fn": create_fn,
-            }
-    except Exception as e:
-        print(f"⚠️ Skipping {module_name}: {e}")
+# Log all warnings
+if missing_registry:
+    logger.warning("⚠️ Missing entries in import_registry for: %s", ", ".join(missing_registry))
+
+if missing_schemas:
+    logger.warning("⚠️ Missing Create schemas:")
+    for table, schema in missing_schemas:
+        logger.warning("  - %s: expected '%s'", table, schema)
+
+if missing_crud_fns:
+    logger.warning("⚠️ Missing CRUD create functions:")
+    for table, fn in missing_crud_fns:
+        logger.warning("  - %s: expected function '%s' in crud.py", table, fn)
+
+# Optional: raise exception in strict mode
+STRICT = False
+if STRICT and (missing_registry or missing_schemas or missing_crud_fns):
+    raise RuntimeError("❌ import_registry validation failed. See warnings.")
