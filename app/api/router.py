@@ -1,30 +1,16 @@
-# app/api/router.py
+import importlib
+import pkgutil
 from fastapi import APIRouter
-from app.api import (
-    routes_samples,
-    routes_projects,
-    routes_admin,
-    routes_locations,
-    routes_shipments,
-    routes_scores,
-    routes_users,
-    routes_requests,
-    routes_documents,
-    routes_auth_sso
-)
+from app.api import routers  # This is the package containing route modules
 
 router = APIRouter()
 
-router.include_router(routes_samples.router)
-router.include_router(routes_projects.router)
-router.include_router(routes_admin.router)
-router.include_router(routes_locations.router)
-router.include_router(routes_shipments.router)
-router.include_router(routes_scores.router)
-router.include_router(routes_users.router)
-router.include_router(routes_requests.router)
-router.include_router(routes_documents.router)
-router.include_router(routes_auth_sso.router)
-
-
-
+# Discover all submodules in app.api (e.g., routes_samples)
+for _, module_name, is_pkg in pkgutil.iter_modules(routers.__path__, routers.__name__ + "."):
+    if not is_pkg:
+        try:
+            mod = importlib.import_module(module_name)
+            if hasattr(mod, "router"):
+                router.include_router(mod.router)
+        except Exception as e:
+            print(f"⚠️ Skipping module {module_name} due to error: {e}")

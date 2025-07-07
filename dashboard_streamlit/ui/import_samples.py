@@ -4,6 +4,8 @@ from dashboard_streamlit.services.api import fetch_samples
 from dashboard_streamlit.utils.convert_uuid import convert_uuid
 from dashboard_streamlit.utils.match import fuzzy_match_columns
 from dashboard_streamlit.services.file_loader import load_file
+from dashboard_streamlit.api_client import import_samples_via_api
+
 
 def process_sample_import(user_df: pd.DataFrame):
     target_df = convert_uuid(fetch_samples())

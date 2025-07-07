@@ -1,0 +1,26 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from typing import List
+from app.db.session import get_db
+from app.import_registry import import_registry
+
+router = APIRouter()
+
+@router.post("/api/import/{table_name}")
+def import_table(table_name: str, data: List[dict], db: Session = Depends(get_db)):
+    if table_name not in import_registry:
+        raise HTTPException(status_code=400, detail=f"Table '{table_name}' not supported for import")
+
+    schema = import_registry[table_name]["schema"]
+    create_fn = import_registry[table_name]["create_fn"]
+
+    results = []
+    for entry in data:
+        try:
+            obj = schema(**entry)
+            created = create_fn(db, obj)
+            results.append({"id": getattr(created, "id", None), "status": "imported"})
+        except Exception as e:
+            results.append({"id": entry.get("id"), "status": "failed", "error": str(e)})
+
+    return {"results": results}
