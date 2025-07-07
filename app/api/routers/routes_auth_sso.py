@@ -28,6 +28,7 @@ def get_db():
 #async def login(request: Request):
 #    redirect_uri = request.url_for("auth_callback")
 #    return await oauth.enterprise_sso.authorize_redirect(request, redirect_uri)
+#TODO: remove this fake login route
 async def fake_login_redirect():
     # Hardcoded fake user for testing
     token = create_login_token(

@@ -10,6 +10,9 @@ from app.schemas.shipments import ShipmentCreate
 from app.schemas.users import UserCreate
 from app.schemas.scores import ScoreCreate
 from app.schemas.documents import LinkedDocumentCreate
+from app.models.documents import LinkedDocument
+from app.models.requests import SampleRequest
+from app.schemas.requests import SampleRequestCreate
 
 import uuid
 
@@ -157,3 +160,22 @@ def delete_score(db: Session, score_id: uuid.UUID):
         db.delete(score)
         db.commit()
     return score
+
+#DOCUMENTS CRUD OPERATIONS
+def create_document(db: Session, document: LinkedDocumentCreate) -> LinkedDocument:
+    db_document = LinkedDocument(**document.dict())
+    db.add(db_document)
+    db.commit()
+    db.refresh(db_document)
+    return db_document
+
+
+#REQUESTS CRUD OPERATIONS
+def create_request(db: Session, request: SampleRequestCreate) -> SampleRequest:
+    db_request = Request(**request.dict())
+    db.add(db_request)
+    db.commit()
+    db.refresh(db_request)
+    return db_request
+
+

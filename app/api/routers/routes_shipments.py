@@ -14,7 +14,6 @@ from app.crud import get_shipment, get_shipments, create_shipment, delete_shipme
 # you have a separate CRUD module for shipments, import it here - I DONT YET
 router = APIRouter(prefix="/shipments", tags=["shipments"])
 
-
 @router.get("/", response_model=List[Shipment])
 def list_shipments(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     return crud.get_shipments(db, skip=skip, limit=limit)

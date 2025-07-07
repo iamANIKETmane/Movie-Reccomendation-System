@@ -2,15 +2,14 @@
 # app/main.py
 # -----------------------------
 from fastapi import FastAPI
-from app.api.router import router as api_router
-from app.api.routes_auth_sso import router as sso_router
+from app.api.router import router
 
 app = FastAPI(title="Sample Tracking System", version="1.0")
 
-app.include_router(api_router)
-app.include_router(sso_router)
+app.include_router(router)
 
 @app.get("/help", tags=["meta"])
+
 def help_info():
     return {
         "docker_compose": "docker-compose up --build",

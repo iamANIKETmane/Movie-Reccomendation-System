@@ -15,7 +15,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 from app.models.projects import Project as ProjectModel  # SQLAlchemy model
-from app.schemas.projects import Project as ProjectSchema, ProjectCreate  # ✅ Pydantic schemas
 from app import crud, schemas
 from app.db.session import get_db
 from typing import List
