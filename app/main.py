@@ -2,7 +2,7 @@
 # app/main.py
 # -----------------------------
 from fastapi import FastAPI
-from app.api.router import router
+from app.api.routers import router
 
 app = FastAPI(title="Sample Tracking System", version="1.0")
 

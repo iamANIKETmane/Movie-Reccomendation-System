@@ -2,10 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 from app.db.session import get_db
-from app.import_registry import import_registry
 
 router = APIRouter()
-
+import_registry={}
 @router.post("/api/import/{table_name}")
 def import_table(table_name: str, data: List[dict], db: Session = Depends(get_db)):
     if table_name not in import_registry:

@@ -3,16 +3,14 @@ from datetime import datetime
 from typing import Optional
 
 
-class LinkedDocumentBase(BaseModel):
+class DocumentBase(BaseModel):
     project: str
     link: str
 
-
-class LinkedDocumentCreate(LinkedDocumentBase):
+class DocumentCreate(DocumentBase):
     pass
 
-
-class LinkedDocumentRead(LinkedDocumentBase):
+class DocumentRead(DocumentBase):
     id: str
     created_at: Optional[datetime]
 

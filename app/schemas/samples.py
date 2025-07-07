@@ -40,5 +40,6 @@ class SampleCreate(SampleBase):
 class Sample(SampleBase):
     id: UUID
     sample_id: UUID
+
     class Config:
         from_attributes = True

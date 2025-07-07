@@ -1,15 +1,15 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.db.session import get_db
-from app.models.documents import LinkedDocument
-from app.schemas.documents import LinkedDocumentCreate
+from app.models.documents import Document
+from app.schemas.documents import DocumentCreate
 
 router = APIRouter()
 
 @router.post("/linked-documents")
-def create_linked_document(doc: LinkedDocumentCreate, db: Session = Depends(get_db)):
+def create_linked_document(doc: DocumentCreate, db: Session = Depends(get_db)):
     try:
-        new_doc = LinkedDocument(**doc.dict())
+        new_doc = Document(**doc.dict())
         db.add(new_doc)
         db.commit()
         db.refresh(new_doc)

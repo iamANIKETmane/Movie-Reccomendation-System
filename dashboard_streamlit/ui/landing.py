@@ -32,7 +32,11 @@ SSO_LOGIN_URL = settings.SSO_LOGIN_URL
 
 def render():
     st.set_page_config(page_title="Sample Tracking | Login", layout="centered")
-
+    
+    ## FOR DEBUG
+    st.write("🔗 Redirect URL:", SSO_LOGIN_URL)
+    ##
+    
     st.markdown("Redirecting to login...")
 
     st.markdown(

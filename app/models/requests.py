@@ -7,7 +7,7 @@ class RequestStatus(str, enum.Enum):
     approved = "approved"
     rejected = "rejected"
 
-class SampleRequest(Base):
+class Request(Base):
     __tablename__ = "sample_requests"
 
     id = Column(String, primary_key=True, index=True)

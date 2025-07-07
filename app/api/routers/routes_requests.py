@@ -1,15 +1,15 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.db.session import get_db
-from app.models.requests import SampleRequest
-from app.schemas.requests import SampleRequestCreate
+from app.models.requests import Request
+from app.schemas.requests import RequestCreate
 
 router = APIRouter()
 
 @router.post("/sample-requests")
-def create_sample_request(req: SampleRequestCreate, db: Session = Depends(get_db)):
+def create_sample_request(req: RequestCreate, db: Session = Depends(get_db)):
     try:
-        new_req = SampleRequest(**req.dict())
+        new_req = Request(**req.dict())
         db.add(new_req)
         db.commit()
         db.refresh(new_req)

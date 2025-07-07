@@ -20,15 +20,17 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, Body, Request, Query
 from fastapi.responses import StreamingResponse 
 from sqlalchemy.orm import Session
-from app import crud, schemas
+from app import crud
+from app.crud import get_sample, get_samples, create_sample, delete_sample  #
 from app.schemas.samples import Sample, SampleCreate
 from app.db.session import get_db
-from app.crud import get_sample, get_samples, create_sample, delete_sample  #
 from typing import List
 import uuid
 import io
 import csv
 import pandas as pd
+
+fields = list(Sample.model_fields.keys())  # keep this loop
 
 # 👇 Direct schema imports from split files
 router = APIRouter(prefix="/samples", tags=["samples"])
@@ -58,7 +60,6 @@ def export_samples(
     db: Session = Depends(get_db)
 ):
     query = db.query(Sample)
-    fields = list(Sample.model_fields.keys())  # keep this loop
 
     # Apply dynamic filters based on query parameters
     for field in Sample.model_fields:
