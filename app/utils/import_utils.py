@@ -14,7 +14,7 @@ from io import IOBase
 from app.models import samples, projects, locations, users, scores, shipments
 
 logger = logging.getLogger(__name__)
-
+#TODO change to reflect other automation changes
 table_models = {
     "samples": samples.Sample,
     "projects": projects.Project,

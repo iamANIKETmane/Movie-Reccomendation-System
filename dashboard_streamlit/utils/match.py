@@ -4,7 +4,7 @@ from typing import List, Dict, Tuple
 def fuzzy_match_columns(
     user_columns: List[str],
     reference_columns: List[str],
-    cutoff: float = 0.7
+    cutoff: float = 0.5
 ) -> Dict[str, Dict[str, str] | List[str]]:
     """
     Match user-provided column names to existing reference column names using fuzzy matching.

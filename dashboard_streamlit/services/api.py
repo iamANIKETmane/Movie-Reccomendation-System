@@ -15,19 +15,16 @@ def fetch_samples():
         st.error(f"Request failed: {e}")
         return pd.DataFrame()
 
-def import_samples_via_api(df: pd.DataFrame):
-    records = df.to_dict(orient="records")
-    successes, failures = 0, 0
-    for record in records:
-        try:
-            response = requests.post(f"{API_BASE}/samples", json=record)
-            response.raise_for_status()
-            successes += 1
-        except Exception:
-            failures += 1
-    st.success(f"Imported {successes} samples.")
-    if failures:
-        st.warning(f"{failures} samples failed to import.")
+def import_samples_via_api(samples_data: list[dict]) -> dict:
+    try:
+        response = requests.post(
+            f"{API_BASE}/samples/import",  # assuming this is your endpoint
+            json={"samples": samples_data}
+        )
+        response.raise_for_status()
+        return {"success": True, "response": response.json()}
+    except requests.RequestException as e:
+        return {"success": False, "error": str(e)}
 
 
 # -------- Requests --------

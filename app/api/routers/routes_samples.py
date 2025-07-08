@@ -46,8 +46,8 @@ def delete_sample(sample_id: uuid.UUID, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Sample not found")
     return sample
 
-@router.post("/", response_model=Sample)
-def create_sample(sample:SampleCreate, db: Session = Depends(get_db)):
+@router.post("/", response_model=List[Sample])
+def create_sample(sample:List[SampleCreate], db: Session = Depends(get_db)):
     return crud.create_sample(db, sample)
 
 @router.get("/export", response_class=Response)
@@ -76,7 +76,6 @@ def export_samples(
         raise HTTPException(status_code=404, detail="No samples found")
 
     if format == "xlsx":
-        import pandas as pd
         output = io.BytesIO()
         df = pd.DataFrame([{field: getattr(s, field, None) for field in fields} for s in samples])
         df.to_excel(output, index=False)

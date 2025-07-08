@@ -21,9 +21,9 @@ def load_file(source) -> pd.DataFrame:
         data = source.read()
         source.seek(0)
         if ext.endswith(".csv"):
-            return try_read_csv(data)
+            return try_read_csv(BytesIO(data))
         elif ext.endswith(".xlsx"):
-            return pd.read_excel(source)
+            return pd.read_excel(BytesIO(data))
         else:
             raise ValueError("Unsupported file type. Use CSV or XLSX.")
 
