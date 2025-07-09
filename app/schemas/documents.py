@@ -4,7 +4,10 @@ from typing import Optional
 
 
 class DocumentBase(BaseModel):
+    #to get from project model
     project: str
+
+    associated_samples: Optional[str] = None
     link: str
 
 class DocumentCreate(DocumentBase):

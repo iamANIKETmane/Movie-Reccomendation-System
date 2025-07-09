@@ -7,10 +7,13 @@ class ProjectBase(BaseModel):
     
     project_id: UUID
     project_name: str
-    description: Optional[str] = None
-    owner_id: Optional[UUID] = None  # Assuming owner_id is a UUID
-    created_at: Optional[str] = None  # Use str for datetime representation
     project_type: Optional[str] = None  # Assuming project_type is a string
+    description: Optional[str] = None
+    created_at: Optional[str] = None  # Use str for datetime representation
+    
+    #to get from users model
+    owner_id: Optional[UUID] = None  # Assuming owner_id is a UUID
+
 
 class ProjectCreate(ProjectBase):
     pass

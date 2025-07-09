@@ -8,6 +8,8 @@ class LocationBase(BaseModel):
     location_type: str
     address: Optional[str] = None
     contact_info: Optional[str] = None
+
+    #to get from project model
     project_type: Optional[str] = None
 
 class LocationCreate(LocationBase):

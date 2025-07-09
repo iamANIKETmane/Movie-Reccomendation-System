@@ -1,13 +1,20 @@
 import streamlit as st
 import pandas as pd
+import numpy as np
 from dashboard_streamlit.services.api import fetch_samples
 from dashboard_streamlit.utils.convert_uuid import convert_uuid
-from dashboard_streamlit.utils.match import fuzzy_match_columns
-from dashboard_streamlit.utils.data_cleaning import clean_for_json
 from dashboard_streamlit.services.file_loader import load_file
 from dashboard_streamlit.api_client import import_samples_via_api
-import numpy as np
-import math
+from dashboard_streamlit.utils.data_cleaning import (
+    standardize_column_types,
+    remove_json_incompatible,
+    match_columns,
+    review_matches,         
+    manual_matching,
+    apply_final_column_mapping,
+    clean_and_prepare_for_preview,
+    clean_nan_inf
+)
 
 def process_sample_import(user_df: pd.DataFrame):
     target_df = convert_uuid(fetch_samples())
@@ -15,79 +22,89 @@ def process_sample_import(user_df: pd.DataFrame):
         st.warning("No reference data to match against.")
         return
 
-    # Clean invalid JSON float values
-    user_df = clean_for_json(user_df)
+    # Step 1: Standardize types
+    user_df = standardize_column_types(user_df)
 
-    corrected_columns = fuzzy_match_columns(user_df.columns, target_df.columns)
-    matched = corrected_columns["matched"]
-    unmatched = corrected_columns["unmatched"]
+    # Step 2: Remove JSON-incompatible columns
+    user_df = remove_json_incompatible(user_df)
 
-    #Fuzzy match debug
+    # Step 3: Attempt fuzzy matching
+    target_columns = target_df.columns.tolist()
+    corrected, unmatched = match_columns(user_df, target_columns)
+
+    # Step 4: Display fuzzy match UI
     st.subheader("🔍 Review Matched Columns")
+    user_choices = {}
+    for orig, match in corrected.items():
+        with st.expander(f"`{orig}` → `{match}`", expanded=True):
+            choice = st.radio(
+                f"Accept this match for `{orig}`?",
+                ["", "Accept", "Reject"],
+                key=f"fuzzy_{orig}"
+            )
+            user_choices[orig] = choice
 
-    rejected_columns = []
-    approved_matches = {}
+    # Step 5: Finalize fuzzy matches
+    final_matches = {}
+    still_unmatched = unmatched.copy()
+    for k, v in corrected.items():
+        decision = user_choices.get(k)
+        if decision == "Accept":
+            final_matches[k] = v
+            if k in still_unmatched:
+                still_unmatched.remove(k)
+        elif decision == "Reject":
+            if k not in still_unmatched:
+                still_unmatched.append(k)
 
-    # Show matched columns with reject buttons
-    if corrected_columns["matched"]:
-        for src_col, matched_col in corrected_columns["matched"].items():
-            col1, col2 = st.columns([3, 1])
-            with col1:
-                st.markdown(f"- `{src_col}` → `{matched_col}`")
-            with col2:
-                if st.button(f"❌ Reject", key=f"reject_{src_col}"):
-                    rejected_columns.append(src_col)
-                else:
-                    approved_matches[src_col] = matched_col
-    else:
-        st.write("No fuzzy matches were found.")
-
-    # Combine rejected with unmatched for manual mapping
-    all_unmatched = corrected_columns["unmatched"] + rejected_columns
+    # Step 6: Handle manual matching
+    st.subheader("❌ Unmatched Columns")
     manual_matches = {}
+    unresolved = []
+    skipped = []
 
-    st.subheader("❌ Unmatched or Rejected Columns")
-    for col in all_unmatched:
-        manual = st.selectbox(
-            f"Map column '{col}' to:", [""] + list(target_df.columns),
+    for col in still_unmatched:
+        choice = st.selectbox(
+            f"Map unmatched column '{col}' to:",
+            options=[""] + ["none"] + target_columns,
+            index=0,
             key=f"manual_{col}"
         )
-        if manual:
-            manual_matches[col] = manual
+        if choice == "none":
+            st.info(f"'{col}' will be skipped.")
+            skipped.append(col)
+        elif choice:
+            manual_matches[col] = choice
+        else:
+            st.warning(f"You must select a match for '{col}' to continue.")
+            unresolved.append(col)
 
-    # Columns still unmatched
-    unmatched_after_manual = [col for col in all_unmatched if col not in manual_matches]
+    if unresolved:
+        st.warning("⏸ Please resolve all unmatched columns before continuing.")
+        st.stop()
 
-    if unmatched_after_manual:
-        st.warning(
-            f"The following columns could not be matched: {unmatched_after_manual}. "
-            "Please contact an administrator if you'd like to add these to the system."
-    )
-        
-    # Apply final column mappings
-    final_matches = {**approved_matches, **manual_matches}
-    user_df = user_df.rename(columns=final_matches)
-    user_df = user_df[list(final_matches.values())]
+    # Step 7: Rename columns
+    final_matches.update(manual_matches)
+    if not final_matches:
+        st.error("No valid column matches were confirmed. Aborting.")
+        return
+    
+    cleaned_df = user_df.rename(columns=final_matches)
+    cleaned_df = cleaned_df[list(final_matches.values())]
 
+    # Step 8: Final cleanup
+    cleaned_df = cleaned_df.applymap(clean_nan_inf)
 
-    #DEBUG: find where the nans 
-    for col in user_df.columns:
-        for idx, val in enumerate(user_df[col]):
-            if isinstance(val, float) and (math.isinf(val) or math.isnan(val)):
-                raise ValueError(f"Invalid float in column '{col}' at row {idx}: {val}")
-            if pd.isna(val):
-                raise ValueError(f"Missing value in column '{col}' at row {idx}")
+    # Step 9: Preview and confirm import
+    st.subheader("📋 Final Preview Before Import")
+    st.dataframe(cleaned_df)
 
-    #validate there's no NaN/Inf left
-    if user_df.isin([np.inf, -np.inf]).any().any():
-        st.error("❌ Data still contains infinite values.")
-    elif user_df.isna().any().any():
-        st.error("❌ Data still contains null values.")
+    # Final clean-up before serialization
+    cleaned_df = cleaned_df.replace([np.nan, np.inf, -np.inf], None)
 
     if st.button("Confirm Import"):
-        samples_dict = user_df.to_dict(orient="records")
+        samples_dict = cleaned_df.to_dict(orient="records")
         result = import_samples_via_api(samples_dict)
-
         if result.get("success"):
             st.success("✅ Import successful!")
         else:

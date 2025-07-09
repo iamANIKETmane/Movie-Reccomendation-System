@@ -1,54 +1,116 @@
 import numpy as np
 import pandas as pd
-import uuid
-import datetime
-import streamlit as st
+import math
+from collections import Counter
+from typing import Dict, List, Tuple
+import pyarrow as pa
+from difflib import get_close_matches
+import numpy as np
 
-def clean_for_json(df: pd.DataFrame, enable_debug: bool = True) -> pd.DataFrame:
-    df = df.copy()  # avoid modifying original DataFrame
+def standardize_column_types(df: pd.DataFrame) -> pd.DataFrame:
+    cleaned = df.copy()
+    for col in cleaned.columns:
+        # Try parsing as float
+        coerced = pd.to_numeric(cleaned[col], errors="coerce")
+        num_valid = coerced.notna().sum()
+        total = cleaned[col].notna().sum()
 
-    # Replace infinities with NaN
-    df.replace([np.inf, -np.inf], np.nan)
-
-    # Go column by column
-    for col in df.columns:
-        col_data = df[col]
-        sample_val = next((x for x in col_data if pd.notnull(x)), None)
-
-        if sample_val is None:
-            # If column is entirely null
-            if pd.api.types.is_numeric_dtype(col_data):
-                df[col] = col_data.fillna(0)
-            else:
-                df[col] = col_data.fillna("Unknown")
+        # Only use numeric if it seems dominant
+        if total > 0 and num_valid / total > 0.6:
+            # Cap to float64 range
+            coerced = coerced.apply(lambda x: x if pd.isna(x) or (np.finfo(np.float64).min < x < np.finfo(np.float64).max) else None)
+            cleaned[col] = coerced
             continue
 
-        # Convert UUIDs and datetime objects to string
-        if isinstance(sample_val, (uuid.UUID, datetime.date, datetime.datetime, pd.Timestamp)):
-            df[col] = col_data.astype(str)
-
-        # If float but values are all integers, cast to int
-        elif pd.api.types.is_float_dtype(col_data):
-            if (col_data.dropna() % 1 == 0).all():
-                df[col] = col_data.astype("Int64").fillna(0)
-            else:
-                df[col] = col_data.fillna(0.0)
-
-        # Handle object/string columns
-        elif pd.api.types.is_object_dtype(col_data):
+        # Otherwise fallback to most common type
+        type_counts = Counter(type(val) for val in cleaned[col] if pd.notna(val))
+        if len(type_counts) > 1:
+            most_common_type, _ = type_counts.most_common(1)[0]
             try:
-                df[col] = col_data.fillna("Unknown").astype(str)
+                cleaned[col] = cleaned[col].apply(
+                    lambda x: x if isinstance(x, most_common_type) or pd.isna(x) else most_common_type(x)
+                )
             except Exception:
-                df[col] = col_data.apply(lambda x: str(x) if pd.notnull(x) else "Unknown")
+                cleaned[col] = cleaned[col].apply(
+                    lambda x: x if isinstance(x, most_common_type) or pd.isna(x) else None
+                )
 
-    # Final catch-all: drop any remaining NaNs or non-serializables
+    return cleaned
+
+def remove_json_incompatible(df: pd.DataFrame) -> pd.DataFrame:
+    cleaned = df.copy()
+    for col in cleaned.columns:
+        try:
+            # Try converting the column to a pyarrow array (stricter than json)
+            pa.array(cleaned[col].dropna().tolist())
+        except Exception as e:
+            # Replace entire column with None
+            cleaned[col] = None
+    return cleaned
+
+def match_columns(user_df: pd.DataFrame, target_columns: List[str]) -> Tuple[Dict[str, str], List[str]]:
+    corrected = {}
+    unmatched = []
+
+    for col in user_df.columns:
+        matches = get_close_matches(col, target_columns, n=1, cutoff=0.6)
+        if matches:
+            corrected[col] = matches[0]
+        else:
+            unmatched.append(col)
+
+    return corrected, unmatched
+
+def review_matches(corrected: Dict[str, str], session_state: Dict[str, str]) -> Tuple[Dict[str, str], List[str]]:
+    final_matches = {}
+    rejected = []
+
+    for k, v in corrected.items():
+        decision = session_state.get(f"fuzzy_{k}", "")
+        if decision == "Accept":
+            final_matches[k] = v
+        elif decision == "Reject":
+            rejected.append(k)
+        else:
+            rejected.append(k)
+
+    return final_matches, rejected
+
+def manual_matching(
+    unmatched: List[str],
+    target_columns: List[str],
+    session_state: Dict[str, str]
+) -> Tuple[Dict[str, str], List[str], List[str]]:
+    manual_matches = {}
+    unresolved = []
+    skipped = []
+
+    for col in unmatched:
+        selection = session_state.get(f"manual_{col}", "")
+        if selection == "none":
+            skipped.append(col)
+        elif selection:
+            manual_matches[col] = selection
+        else:
+            unresolved.append(col)
+
+    return manual_matches, unresolved, skipped
+
+def apply_final_column_mapping(df: pd.DataFrame, final_matches: Dict[str, str]) -> pd.DataFrame:
+    return df.rename(columns=final_matches)[list(final_matches.values())]
+
+def clean_and_prepare_for_preview(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.replace([np.inf, -np.inf], np.nan).infer_objects(copy=False)
     df = df.where(pd.notnull(df), None)
-
-    # Debug preview
-    if enable_debug:
-        st.subheader("🔍 Cleaned Data Preview")
-        st.dataframe(df)
-        #st.text("🧼 Null values remaining per column:")
-        #st.write(df.isna().sum())
-
     return df
+
+def check_arrow_compatibility(col_data: pd.Series) -> None:
+    try:
+        pa.array(col_data)
+    except Exception as e:
+        raise RuntimeError(f"Column '{col_data.name}' failed Arrow compatibility: {e}") from e
+
+def clean_nan_inf(val):
+    if isinstance(val, float) and (math.isnan(val) or math.isinf(val)):
+        return None
+    return val
