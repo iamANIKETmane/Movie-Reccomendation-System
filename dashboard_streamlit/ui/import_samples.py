@@ -1,10 +1,10 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
-from dashboard_streamlit.services.api import fetch_samples
+from dashboard_streamlit.api_client import fetch_table
 from dashboard_streamlit.utils.convert_uuid import convert_uuid
 from dashboard_streamlit.services.file_loader import load_file
-from dashboard_streamlit.api_client import import_tables_via_api
+from dashboard_streamlit.api_client import import_table_via_api
 from dashboard_streamlit.utils.data_cleaning import (
     standardize_column_types,
     remove_json_incompatible,
@@ -16,7 +16,7 @@ from dashboard_streamlit.utils.data_cleaning import (
 )
 
 def process_sample_import(user_df: pd.DataFrame):
-    target_df = convert_uuid(fetch_samples())
+    target_df = convert_uuid(fetch_table("samples"))
     if target_df.empty:
         st.warning("No reference data to match against.")
         return
@@ -89,7 +89,7 @@ def process_sample_import(user_df: pd.DataFrame):
 
     if st.button("Confirm Import"):
         samples_dict = cleaned_df.to_dict(orient="records")
-        result = import_tables_via_api(samples_dict)
+        result = import_table_via_api(samples_dict)
         if result.get("success"):
             st.success("✅ Import successful!")
         else:

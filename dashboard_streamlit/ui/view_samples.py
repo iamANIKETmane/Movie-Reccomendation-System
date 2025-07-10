@@ -1,5 +1,5 @@
 import streamlit as st
-from dashboard_streamlit.services.api import fetch_table
+from dashboard_streamlit.api_client import fetch_table
 from dashboard_streamlit.utils.convert_uuid import convert_uuid
 
 def render():

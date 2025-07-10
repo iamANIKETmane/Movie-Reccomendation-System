@@ -15,7 +15,7 @@ SECRET_KEY = settings.SECRET_KEY
 ALGORITHM = settings.ALGORITHM
 API_BASE = os.getenv("API_BASE", "http://127.0.0.1:8000")  # fallback for safety
 
-router = APIRouter()
+router = APIRouter(prefix="/auth", tags=["auth"])
 
 def get_db():
     db = SessionLocal()

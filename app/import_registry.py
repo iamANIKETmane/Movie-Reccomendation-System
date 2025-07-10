@@ -1,69 +1,49 @@
-# app/import_registry.py
-
 import importlib
 import inspect
 import pkgutil
-import logging
-import inflect
-from app import schemas, crud, models
-
-logger = logging.getLogger("app.import_registry")
-inflector = inflect.engine()
+from app import schemas, crud
 
 import_registry = {}
-
-# Track mismatches
-missing_registry = []
 missing_schemas = []
-missing_crud_fns = []
+missing_crud = []
 
-# Discover all model modules (e.g., app.models.samples, app.models.projects)
-for _, module_name, _ in pkgutil.iter_modules(models.__path__, models.__name__ + "."):
-    table_name = module_name.split(".")[-1]
-
-    if table_name in ["__init__", "base_model"]:
-        continue  # Skip utility modules
-
-    singular = inflector.singular_noun(table_name) or table_name
-    expected_schema = singular.capitalize() + "Create"
-    expected_crud_fn = f"create_{singular}"
-
+# Discover all schema modules (e.g., app.schemas.samples, etc.)
+for _, module_name, _ in pkgutil.iter_modules(schemas.__path__, schemas.__name__ + "."):
     try:
-        # Load schema module
-        schema_mod = importlib.import_module(f"{schemas.__name__}.{table_name}")
-        schema_class = getattr(schema_mod, expected_schema, None)
+        mod = importlib.import_module(module_name)
+        table_name = module_name.split(".")[-1]  # e.g., "samples"
+
+        schema_name = table_name.capitalize() + "Create"  # e.g., "SampleCreate"
+        schema_class = getattr(mod, schema_name, None)
+
+        create_fn_name = f"create_{table_name}"  # e.g., "create_samples"
+        create_fn = getattr(crud, create_fn_name, None)
+
         if not schema_class:
-            missing_schemas.append((table_name, expected_schema))
-            continue
-    except ModuleNotFoundError:
-        missing_schemas.append((table_name, f"(no module {table_name})"))
-        continue
+            missing_schemas.append((table_name, schema_name))
+        if not create_fn:
+            missing_crud.append((table_name, create_fn_name))
 
-    # Load corresponding CRUD function
-    create_fn = getattr(crud, expected_crud_fn, None)
-    if not create_fn:
-        missing_crud_fns.append((table_name, expected_crud_fn))
-        continue
+        if schema_class and create_fn:
+            import_registry[table_name] = {
+                "schema": schema_class,
+                "create_fn": create_fn,
+            }
 
-    # Register in import_registry
-    import_registry[table_name] = {
-        "schema": schema_class,
-        "create_fn": create_fn,
-    }
+    except Exception as e:
+        print(f"⚠️ Error loading schema module {module_name}: {e}")
 
-# Log issues
+# Report issues
 if missing_schemas:
-    logger.warning("⚠️ Missing Create schemas:")
-    for name, expected in missing_schemas:
-        logger.warning(f"  - {name}: expected '{expected}'")
+    print("⚠️ Missing schema definitions:")
+    for table, schema in missing_schemas:
+        print(f"  - Table '{table}': expected schema '{schema}'")
 
-if missing_crud_fns:
-    logger.warning("⚠️ Missing CRUD create functions:")
-    for name, expected in missing_crud_fns:
-        logger.warning(f"  - {name}: expected function '{expected}' in crud.py")
+if missing_crud:
+    print("⚠️ Missing CRUD functions:")
+    for table, fn in missing_crud:
+        print(f"  - Table '{table}': expected function '{fn}' in app.crud")
 
-# Final report
-if not import_registry:
-    logger.warning("⚠️ No valid imports found in import_registry!")
-else:
-    logger.info(f"✅ Loaded import_registry with {len(import_registry)} tables.")
+# Optional: raise exception if critical
+# if missing_schemas or missing_crud:
+#     raise RuntimeError("Import registry incomplete. See warnings above.")

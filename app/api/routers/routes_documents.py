@@ -4,9 +4,9 @@ from app.db.session import get_db
 from app.models.documents import Document
 from app.schemas.documents import DocumentCreate
 
-router = APIRouter()
+router = APIRouter(prefix="/linked-documents", tags=["linked-documents"])
 
-@router.post("/linked-documents")
+@router.post("/")
 def create_linked_document(doc: DocumentCreate, db: Session = Depends(get_db)):
     try:
         new_doc = Document(**doc.dict())

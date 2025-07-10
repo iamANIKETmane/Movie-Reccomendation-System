@@ -6,10 +6,7 @@ from app import crud
 from app.db.session import get_db
 from typing import List
 import uuid
-
-# 👇 Direct schema imports from split files
 from app.schemas.locations import Location, LocationCreate
-from app.crud import get_location, create_location, delete_location # 
 
 router = APIRouter(prefix="/locations", tags=["locations"])
 
