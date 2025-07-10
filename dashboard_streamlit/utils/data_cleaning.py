@@ -62,6 +62,19 @@ def match_columns(user_df: pd.DataFrame, target_columns: List[str]) -> Tuple[Dic
     return corrected, unmatched
 
 def review_matches(corrected: Dict[str, str], session_state: Dict[str, str]) -> Tuple[Dict[str, str], List[str]]:
+    
+    """
+    Processes user decisions for each fuzzy match.
+
+    Args:
+        corrected: suggested mappings (user_col -> target_col)
+        session_state: user decisions (user_col -> "Accept" or "Reject")
+
+    Returns:
+        final_matches: accepted mappings
+        rejected: list of user columns rejected
+    """
+    
     final_matches = {}
     rejected = []
 
@@ -102,6 +115,8 @@ def apply_final_column_mapping(df: pd.DataFrame, final_matches: Dict[str, str]) 
 def clean_and_prepare_for_preview(df: pd.DataFrame) -> pd.DataFrame:
     df = df.replace([np.inf, -np.inf], np.nan).infer_objects(copy=False)
     df = df.where(pd.notnull(df), None)
+    df = df.map(clean_nan_inf)
+
     return df
 
 def check_arrow_compatibility(col_data: pd.Series) -> None:

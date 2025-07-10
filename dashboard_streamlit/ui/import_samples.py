@@ -4,7 +4,7 @@ import numpy as np
 from dashboard_streamlit.services.api import fetch_samples
 from dashboard_streamlit.utils.convert_uuid import convert_uuid
 from dashboard_streamlit.services.file_loader import load_file
-from dashboard_streamlit.api_client import import_samples_via_api
+from dashboard_streamlit.api_client import import_tables_via_api
 from dashboard_streamlit.utils.data_cleaning import (
     standardize_column_types,
     remove_json_incompatible,
@@ -13,7 +13,6 @@ from dashboard_streamlit.utils.data_cleaning import (
     manual_matching,
     apply_final_column_mapping,
     clean_and_prepare_for_preview,
-    clean_nan_inf
 )
 
 def process_sample_import(user_df: pd.DataFrame):
@@ -45,17 +44,7 @@ def process_sample_import(user_df: pd.DataFrame):
             user_choices[orig] = choice
 
     # Step 5: Finalize fuzzy matches
-    final_matches = {}
-    still_unmatched = unmatched.copy()
-    for k, v in corrected.items():
-        decision = user_choices.get(k)
-        if decision == "Accept":
-            final_matches[k] = v
-            if k in still_unmatched:
-                still_unmatched.remove(k)
-        elif decision == "Reject":
-            if k not in still_unmatched:
-                still_unmatched.append(k)
+    final_matches, still_unmatched = review_matches(corrected, st.session_state)
 
     # Step 6: Handle manual matching
     st.subheader("❌ Unmatched Columns")
@@ -89,22 +78,18 @@ def process_sample_import(user_df: pd.DataFrame):
         st.error("No valid column matches were confirmed. Aborting.")
         return
     
-    cleaned_df = user_df.rename(columns=final_matches)
-    cleaned_df = cleaned_df[list(final_matches.values())]
+    user_df = apply_final_column_mapping(user_df, final_matches)
 
     # Step 8: Final cleanup
-    cleaned_df = cleaned_df.applymap(clean_nan_inf)
+    cleaned_df = clean_and_prepare_for_preview(user_df)
 
     # Step 9: Preview and confirm import
     st.subheader("📋 Final Preview Before Import")
     st.dataframe(cleaned_df)
 
-    # Final clean-up before serialization
-    cleaned_df = cleaned_df.replace([np.nan, np.inf, -np.inf], None)
-
     if st.button("Confirm Import"):
         samples_dict = cleaned_df.to_dict(orient="records")
-        result = import_samples_via_api(samples_dict)
+        result = import_tables_via_api(samples_dict)
         if result.get("success"):
             st.success("✅ Import successful!")
         else:

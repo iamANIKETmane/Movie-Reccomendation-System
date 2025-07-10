@@ -1,0 +1,282 @@
+#Import shipping info from Simon's Google Doc
+# and convert to CSV files for import into SampleTracking
+
+#Example Usage:
+
+#python extract_shipments.py "https://docs.google.com/document/d/1a2b3cXYZ4567890abcdefg/edit"
+
+#python extract_shipments.py shipments_example.docx
+
+
+from docx import Document
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
+from docx.oxml.ns import qn
+import re
+import pandas as pd
+import pytesseract
+from PIL import Image
+from io import BytesIO
+import sys
+import os
+import io
+import tempfile
+from google.oauth2.credentials import Credentials
+from google_auth_oauthlib.flow import InstalledAppFlow
+from google.auth.transport.requests import Request
+from googleapiclient.discovery import build
+from googleapiclient.http import MediaIoBaseDownload
+
+
+# If modifying these SCOPES, delete token.json
+SCOPES = ['https://www.googleapis.com/auth/drive.readonly']
+
+def get_drive_service():
+    creds = None
+    if os.path.exists('token.json'):
+        creds = Credentials.from_authorized_user_file('token.json', SCOPES)
+    if not creds or not creds.valid:
+        if creds and creds.expired and creds.refresh_token:
+            creds.refresh(Request())
+        else:
+            flow = InstalledAppFlow.from_client_secrets_file('credentials.json', SCOPES)
+            creds = flow.run_local_server(port=0)
+        with open('token.json', 'w') as token:
+            token.write(creds.to_json())
+    return build('drive', 'v3', credentials=creds)
+
+def download_google_doc_as_docx(doc_url, output_path):
+    file_id = extract_file_id(doc_url)
+    if not file_id:
+        raise ValueError("Invalid Google Doc URL")
+
+    service = get_drive_service()
+    request = service.files().export_media(fileId=file_id, mimeType='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+    fh = io.FileIO(output_path, 'wb')
+    downloader = MediaIoBaseDownload(fh, request)
+    done = False
+    while not done:
+        _, done = downloader.next_chunk()
+    return output_path
+
+def extract_file_id(doc_url):
+    match = re.search(r'/d/([a-zA-Z0-9-_]+)', doc_url)
+    return match.group(1) if match else None
+
+
+def is_numbered_heading(paragraph):
+    """Detects Word-style numbered list paragraphs (even if number not in .text)."""
+    p = paragraph._p  # access the XML element
+    numPr = p.find(qn('w:pPr')).find(qn('w:numPr')) if p.find(qn('w:pPr')) is not None else None
+    return numPr is not None and paragraph.text.strip() != ''
+
+def is_bulleted_or_lettered(paragraph):
+    return paragraph.style.name in ['List Bullet', 'List Number', 'List Paragraph']
+
+def extract_address_blocks(section_paragraphs):
+    addresses = []
+    collecting = False
+    current = []
+
+    for para in section_paragraphs:
+        text = para.text.strip()
+        if re.search(r'\baddress\b', text.lower()):
+            if current:
+                addresses.append("\n".join(current))
+                current = []
+            collecting = True
+            continue
+        elif collecting:
+            if not text or is_numbered_heading(para):
+                if current:
+                    addresses.append("\n".join(current))
+                    current = []
+                collecting = False
+            else:
+                current.append(text)
+
+    if current:
+        addresses.append("\n".join(current))
+
+    return addresses
+
+def extract_images_from_doc(doc):
+    images = []
+    rels = doc.part._rels
+    for rel in rels.values():
+        if rel.reltype == RT.IMAGE:
+            image_data = rel.target_part.blob
+            try:
+                image = Image.open(BytesIO(image_data)).convert("RGB")
+                images.append(image)
+            except Exception as e:
+                print(f"⚠️ Failed to load image: {e}")
+    return images
+
+
+def ocr_image_to_table(image):
+    text = pytesseract.image_to_string(image, config="--psm 6")
+    lines = [line.strip() for line in text.split('\n') if line.strip()]
+    rows = [re.split(r'\s{2,}|\t', line) for line in lines]
+    rows = [r for r in rows if any(c.strip() for c in r)]
+    return rows
+
+
+
+def parse_docx_shipments(filepath):
+    doc = Document(filepath)
+    images = extract_images_from_doc(doc)
+    tables = iter(doc.tables)
+    paragraph = doc.paragraphs
+
+    shipments = []
+    shipment_counter = 1
+    current_date = ""
+    current_shipment = None
+    section_paragraphs = []
+    current_table = None
+    image_idx = 0
+
+    def is_numbered_heading(paragraph):
+        p = paragraph._p
+        pPr = p.find(qn('w:pPr'))
+        if pPr is not None:
+            numPr = pPr.find(qn('w:numPr'))
+            if numPr is not None:
+                ilvl = numPr.find(qn('w:ilvl'))
+                if ilvl is None or ilvl.get(qn('w:val')) == '0':
+                    return paragraph.text.strip() != ''
+        return False
+
+    for para in paragraph:
+        text = para.text.strip()
+
+        # 🔹 Detect new date group
+        if "shipment for" in text.lower() or "received" in text.lower():
+            current_date = text
+            continue
+
+        # 🔹 Detect new numbered shipment heading
+        if is_numbered_heading(para):
+            # Finalize previous shipment
+            if current_shipment:
+                addresses = extract_address_blocks(section_paragraphs)
+                current_shipment['ship_to'] = addresses[0] if len(addresses) > 0 else ''
+                current_shipment['shipped_from'] = addresses[1] if len(addresses) > 1 else ''
+                if current_table:
+                    current_shipment['table'] = current_table
+                elif image_idx < len(images):
+                    ocr_rows = ocr_image_to_table(images[image_idx])
+                    if ocr_rows:
+                        current_shipment['table'] = ocr_rows
+                    image_idx += 1
+                #print_shipment_debug(current_shipment)
+                shipments.append(current_shipment)
+
+            # Start new shipment
+            shipment_number = str(shipment_counter)
+            shipment_counter += 1
+            section_paragraphs = [para]
+            current_table = None
+            current_shipment = {
+                'shipment_number': shipment_number,
+                'project': para.text.strip(),
+                'status': '',
+                'sample_type': '',
+                'n_samples': '',
+                'conditions': '',
+                'info': '',
+                'table': None,
+                'ship_to': '',
+                'shipped_from': '',
+                'shipment_date': current_date
+            }
+
+        # 🔹 Collect section content
+        elif current_shipment:
+            section_paragraphs.append(para)
+            lower_text = text.lower()
+
+            if is_bulleted_or_lettered(para):
+                value = text.split(':', 1)[-1].strip()
+                if 'status' in lower_text:
+                    current_shipment['status'] = value
+                elif 'sample type' in lower_text:
+                    current_shipment['sample_type'] = value
+                elif 'no samples' in lower_text or 'number of samples' in lower_text:
+                    current_shipment['n_samples'] = value
+                elif 'condition' in lower_text:
+                    current_shipment['conditions'] =_
+
+def save_shipments_to_csv(shipments, output_prefix='shipments'):
+    for s in shipments:
+        number = s['shipment_number']
+        meta = {k: str(v) for k, v in s.items() if k != 'table'}
+
+        if s['table']:
+            print(f"✅ Shipment {number} has table with {len(s['table'])} rows")
+        else:
+            print(f"⚠️ Shipment {number} has no table data, saving meta only")
+
+        if s['table']:
+            table = s['table']
+            try:
+                # If table is a docx table, convert to list of lists
+                if hasattr(table, 'rows'):
+                    rows = [[str(cell.text.strip()) for cell in row.cells] for row in table.rows]
+                else:
+                    # Assume it's an OCR-based table (list of lists)
+                    rows = table
+                if isinstance(table, list):  # OCR-based table (list of lists)
+                    rows = table
+                else:  # .docx table
+                    rows = [[str(cell.text.strip()) for cell in row.cells] for row in table.rows]
+
+                # Clean and validate rows
+                rows = [row for row in rows if any(cell.strip() for cell in row)]  # drop empty rows
+                max_cols = max(len(row) for row in rows)
+
+                # Normalize all rows to same length
+                rows = [row + [''] * (max_cols - len(row)) for row in rows]
+
+                # Use first row as header if it looks like column names
+                header = rows[0]
+                data_rows = rows[1:] if len(rows) > 1 else []
+
+                df = pd.DataFrame(data_rows, columns=header)
+
+                # Add metadata columns
+                for k, v in meta.items():
+                    df[k] = v
+
+                df.to_csv(f"{output_prefix}_{number}.csv", index=False)
+            except:
+                print(f"⚠️ Failed to process table for shipment {number}. Saving metadata only.")
+                # If table processing fails, save just metadata
+            pd.DataFrame([meta]).to_csv(f"{output_prefix}_{number}_meta_only.csv", index=False)
+        else:
+            # No table, save just metadata
+            pd.DataFrame([meta]).to_csv(f"{output_prefix}_{number}_meta_only.csv", index=False)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print("Usage: python extract_shipments.py <file_path_or_google_doc_url>")
+        sys.exit(1)
+        
+    input_arg = sys.argv[1]
+
+    if input_arg.startswith("http"):
+        print("Downloading Google Doc...")
+        with tempfile.NamedTemporaryFile(suffix=".docx", delete=False) as tmpfile:
+            docx_path = download_google_doc_as_docx(input_arg, tmpfile.name)
+    else:
+        docx_path = input_arg
+
+    # Temporarily add Tesseract to PATH at runtime (Windows example)
+    tesseract_path = r"C:\Program Files\Tesseract-OCR"
+    os.environ["PATH"] += os.pathsep + tesseract_path
+
+    shipments = parse_docx_shipments(docx_path)
+    save_shipments_to_csv(shipments)
+    print("Done.")
+
