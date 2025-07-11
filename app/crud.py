@@ -4,15 +4,6 @@
 from sqlalchemy.orm import Session
 from . import models
 from . import schemas
-#from app.schemas.samples import SampleCreate
-#from app.schemas.locations import LocationCreate
-#from app.schemas.projects import ProjectCreate
-#from app.schemas.shipments import ShipmentCreate
-##from app.schemas.users import UserCreate
-#from app.schemas.scores import ScoreCreate
-#from app.schemas.documents import DocumentCreate
-#from app.schemas.requests import RequestCreate
-
 import uuid
 
 #SAMPLES CRUD OPERATIONS
@@ -44,14 +35,12 @@ def create_location(db: Session, location: schemas.locations.LocationCreate) -> 
     db.refresh(db_location)
     return db_location
 
-
 def get_location(db: Session, location_id: uuid.UUID) -> models.locations.Location:
     return db.query(models.locations.Location).filter(models.Location.location_id == location_id).first()
 
 
 def get_locations(db: Session, skip: int = 0, limit: int = 100):
     return db.query(models.locations.Location).offset(skip).limit(limit).all()
-
 
 def delete_location(db: Session, location_id: uuid.UUID):
     location = db.query(models.locations.Location).filter(models.locations.Location.location_id == location_id).first()
@@ -167,6 +156,18 @@ def create_document(db: Session, document: schemas.documents.DocumentCreate) -> 
     db.refresh(db_document)
     return db_document
 
+def get_document(db: Session, document_id: str) -> models.documents.Document:
+    return db.query(models.documents.Document).filter(models.documents.Document.id == document_id).first()
+
+def get_documents(db: Session, skip: int = 0, limit: int = 100) -> list[models.documents.Document]:
+    return db.query(models.documents.Document).offset(skip).limit(limit).all()
+
+def delete_document(db: Session, document_id: str) -> models.documents.Document | None:
+    document = db.query(models.documents.Document).filter(models.documents.Document.id == document_id).first()
+    if document:
+        db.delete(document)
+        db.commit()
+    return document
 
 #REQUESTS CRUD OPERATIONS
 def create_request(db: Session, request: schemas.requests.RequestCreate) -> models.requests.Request:
@@ -175,4 +176,19 @@ def create_request(db: Session, request: schemas.requests.RequestCreate) -> mode
     db.commit()
     db.refresh(db_request)
     return db_request
+
+def get_request(db: Session, request_id: str) -> models.requests.Request | None:
+    return db.query(models.requests.Request).filter(models.requests.Request.id == request_id).first()
+
+def get_requests(db: Session, skip: int = 0, limit: int = 100) -> list[models.requests.Request]:
+    return db.query(models.requests.Request).offset(skip).limit(limit).all()
+
+def delete_request(db: Session, request_id: str) -> models.requests.Request | None:
+    request = db.query(models.requests.Request).filter(models.requests.Request.id == request_id).first()
+    if request:
+        db.delete(request)
+        db.commit()
+    return request
+
+
 

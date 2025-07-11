@@ -35,7 +35,7 @@ def render():
     
     st.markdown("Redirecting to login...")
     
-    #st.write(SSO_LOGIN_URL) #print the url for debugging
+    st.write(SSO_LOGIN_URL) #print the url for debugging
     
     st.markdown(
         f"""

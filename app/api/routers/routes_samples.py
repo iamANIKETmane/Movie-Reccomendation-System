@@ -9,7 +9,6 @@ from app.db.session import get_db
 from typing import List
 import uuid
 import io
-import csv
 import pandas as pd
 
 router = APIRouter(prefix="/samples", tags=["samples"])

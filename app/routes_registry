@@ -1,0 +1,77 @@
+# app/routes_registry.py
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from app.db.session import get_db
+from app import import_registry
+
+router = APIRouter(prefix="/api/table", tags=["generic"])
+
+@router.get("/{table_name}")
+def list_table(table_name: str, db: Session = Depends(get_db)):
+    table = import_registry.get(table_name)
+    if not table or "model" not in table:
+        raise HTTPException(status_code=404, detail=f"Table '{table_name}' not found in registry")
+    model = table["model"]
+    return db.query(model).all()
+
+@router.get("/{table_name}/{object_id}")
+def get_object(table_name: str, object_id: str, db: Session = Depends(get_db)):
+    entry = import_registry.get(table_name)
+    model = entry.get("model")
+    if not model:
+        raise HTTPException(status_code=404, detail="Model not registered")
+    result = db.query(model).filter(model.id == object_id).first()
+    if not result:
+        raise HTTPException(status_code=404, detail="Object not found")
+    return result
+
+@router.post("/{table_name}")
+def create_object(table_name: str, data: dict, db: Session = Depends(get_db)):
+    entry = import_registry.get(table_name)
+    schema = entry.get("schema")
+    create_fn = entry.get("create_fn")
+
+    if not (schema and create_fn):
+        raise HTTPException(status_code=400, detail="Schema or create function not found")
+
+    try:
+        validated = schema(**data)
+        return create_fn(db, validated)
+    except Exception as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
+@router.delete("/{table_name}/{object_id}")
+def delete_object(table_name: str, object_id: str, db: Session = Depends(get_db)):
+    entry = import_registry.get(table_name)
+    delete_fn = entry.get("delete_fn")
+
+    if not delete_fn:
+        raise HTTPException(status_code=404, detail="Delete function not found")
+
+    result = delete_fn(db, object_id)
+    if not result:
+        raise HTTPException(status_code=404, detail="Object not found")
+    return {"deleted": True, "id": object_id}
+
+@router.patch("/{table_name}/{object_id}")
+def update_object(table_name: str, object_id: str, data: dict, db: Session = Depends(get_db)):
+    entry = import_registry.get(table_name)
+    update_fn = entry.get("update_fn")
+    schema = entry.get("schema")
+
+    if not update_fn:
+        raise HTTPException(status_code=404, detail="Update function not registered")
+
+    try:
+        validated = schema(**data)
+        return update_fn(db, object_id, validated)
+    except Exception as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
+@router.get("/{table_name}/fields")
+def get_fields(table_name: str):
+    entry = import_registry.get(table_name)
+    fields = entry.get("fields")
+    if not fields:
+        raise HTTPException(status_code=404, detail="Fields not found")
+    return {"fields": fields}

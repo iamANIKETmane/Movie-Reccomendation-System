@@ -75,13 +75,6 @@ def post_object_via_api(table_name: str, data: dict) -> dict:
     except requests.RequestException as e:
         return {"success": False, "error": str(e)}
 
-import pandas as pd
-import requests
-import streamlit as st
-from app.core.settings import settings
-
-API_BASE = settings.API_BASE
-
 #Fetch - GET all
 def fetch_table(table_name: str) -> pd.DataFrame:
     """
@@ -89,7 +82,7 @@ def fetch_table(table_name: str) -> pd.DataFrame:
     Returns a pandas DataFrame or an empty DataFrame on failure.
     """
     try:
-        response = requests.get(f"{API_BASE}/api/table/{table_name}")
+        response = requests.get(f"{API_BASE}/{table_name}")
         response.raise_for_status()
         records = response.json()
 

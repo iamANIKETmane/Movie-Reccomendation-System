@@ -5,6 +5,7 @@ from dashboard_streamlit.api_client import fetch_table
 from dashboard_streamlit.utils.convert_uuid import convert_uuid
 from dashboard_streamlit.services.file_loader import load_file
 from dashboard_streamlit.api_client import import_table_via_api
+from dashboard_streamlit.utils.validate_and_correct_data import validate_and_correct_data
 from dashboard_streamlit.utils.data_cleaning import (
     standardize_column_types,
     remove_json_incompatible,
@@ -77,19 +78,49 @@ def process_sample_import(user_df: pd.DataFrame):
     if not final_matches:
         st.error("No valid column matches were confirmed. Aborting.")
         return
-    
     user_df = apply_final_column_mapping(user_df, final_matches)
 
-    # Step 8: Final cleanup
-    cleaned_df = clean_and_prepare_for_preview(user_df)
+    #Step 8: check for fields named with _id suffix that are not UUID
+    cleaned_df, valid_rows, invalid_rows, id_reassignments = validate_and_correct_data(
+        "samples",
+        user_df,
+        auto_generate_uuids=True,
+        skip_invalid=False  # or True, depending on user choice
+        )
+    
+    if id_reassignments:
+        for item in id_reassignments:
+            st.warning(f"Field `{item['field_name']}` contains non-UUID data like `{item['example_value']}`")
 
-    # Step 9: Preview and confirm import
+            choice = st.radio(
+                f"What would you like to do with the data in `{item['field_name']}`?",
+                ("Assign to another field", "Delete it"),
+                key=item['field_name']
+            )
+
+            if choice == "Assign to another field" and item['suggested_name_fields']:
+                selected_name_field = st.selectbox(
+                    "Choose a destination field:",
+                    item['suggested_name_fields'],
+                    key=f"select_{item['field_name']}"
+                )
+                # Save the user's reassignment decision here (e.g., into session state or apply immediately)
+            else:
+                # Mark for deletion or ignore
+                pass
+
+        st.stop()  # Pause until user resolves
+
+    # Step 9: Final cleanup
+    preview_df = clean_and_prepare_for_preview(cleaned_df)
+
+    # Step 10: Preview and confirm import
     st.subheader("📋 Final Preview Before Import")
     st.dataframe(cleaned_df)
 
     if st.button("Confirm Import"):
-        samples_dict = cleaned_df.to_dict(orient="records")
-        result = import_table_via_api(samples_dict)
+        samples_dict = preview_df.to_dict(orient="records")
+        result = import_table_via_api("samples",samples_dict)
         if result.get("success"):
             st.success("✅ Import successful!")
         else:
