@@ -32,20 +32,23 @@ SSO_LOGIN_URL = settings.SSO_LOGIN_URL
 
 def render():
     st.set_page_config(page_title="Sample Tracking | Login", layout="centered")
-    
-    st.markdown("Redirecting to login...")
-    
-    st.write(SSO_LOGIN_URL) #print the url for debugging
-    
-    st.markdown(
-        f"""
-        <script>
-        window.location.href = "{SSO_LOGIN_URL}";
-        </script>
-        <p>Redirecting... <a href="{SSO_LOGIN_URL}">Click here if not redirected.</a></p>
-        """,
-        unsafe_allow_html=True
-    )
 
-    st.stop()
+    st.title("🧪 Sample Tracking System")
+    st.markdown("Welcome! Please log in with your institutional account to continue.")
+
+    if st.button("🔐 Log in with NYU Langone account"):
+        st.session_state["redirect_now"] = True
+        st.rerun()
+
+    if st.session_state.get("redirect_now"):
+        st.session_state.pop("redirect_now")
+        st.markdown(
+            f"""
+            <meta http-equiv="refresh" content="0;URL='{SSO_LOGIN_URL}'" />
+            <p>Redirecting... <a href="{SSO_LOGIN_URL}">Click here if not redirected.</a></p>
+            """,
+            unsafe_allow_html=True
+        )
+        st.stop()
+
 

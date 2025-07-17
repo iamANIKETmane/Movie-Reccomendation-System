@@ -14,7 +14,7 @@ else:
     st.write(f"✅ Logged in as **{st.session_state['user']['email']}**")
 
     tab1, tab2, tab3, tab4, tab5 = st.tabs([
-        "View & Filter", "Import", "Manual Add" "Link Documents", "Request Samples"
+        "View & Filter", "Import", "Manual Add", "Link Documents", "Request Samples"
     ])
 
     with tab1: view_samples.render()

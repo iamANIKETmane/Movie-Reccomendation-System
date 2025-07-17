@@ -1,8 +1,7 @@
 # app/models/locations.py
 
-from sqlalchemy import Column, String, Integer, Date, Float, Text, ForeignKey, Enum, TIMESTAMP
+from sqlalchemy import Column, String, Text, Enum, TIMESTAMP
 from sqlalchemy.dialects.postgresql import UUID
-#from sqlalchemy.orm import declarative_base
 from . import Base
 import uuid
 

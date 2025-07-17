@@ -4,15 +4,34 @@ from st_aggrid import AgGrid, GridOptionsBuilder
 from pydantic import ValidationError
 import requests
 from app.import_registry import import_registry
-from dashboard_streamlit.api_client import import_table_via_api
+from dashboard_streamlit.api_client import import_table_via_api, api_get
+from uuid import UUID
+from fastapi import APIRouter, Depends
+from uuid import uuid4
+
 
 TABLE = "samples"
+#TODO need to grab these from the different data tables
+DROPDOWN_FIELDS = [
+    "sample_type", "study", "storage_media", "temperature",
+    "project_name", "location"
+]
+
+def get_existing_values(field_name):
+    return api_get(f"/distinct/samples/{field_name}")
 
 
 def get_sample_schema():
     schema_class = import_registry[TABLE]["schema"]
     schema_fields = schema_class.model_fields
-    return schema_class, schema_fields
+
+    # Identify UUID fields
+    uuid_fields = [
+        name for name, field in schema_fields.items()
+        if field.annotation == UUID or getattr(field.annotation, '__origin__', None) == UUID
+    ]
+
+    return schema_class, schema_fields, uuid_fields
 
 def get_initial_sample_data(num_rows, schema_fields):
     def blank_row():
@@ -22,6 +41,17 @@ def get_initial_sample_data(num_rows, schema_fields):
 def render_editable_grid(dataframe):
     gb = GridOptionsBuilder.from_dataframe(dataframe)
     gb.configure_default_column(editable=True, resizable=True, wrapText=True, autoHeight=True)
+
+    for col in dataframe.columns:
+        if col in DROPDOWN_FIELDS:
+            options = ["new"] + get_existing_values(col)
+            gb.configure_column(
+                col,
+                editable=True,
+                cellEditor="agSelectCellEditor",
+                cellEditorParams={"values": options},
+            )
+
     grid_options = gb.build()
 
     grid_response = AgGrid(
@@ -47,35 +77,63 @@ def validate_rows(rows, schema_class):
             invalid_rows[idx] = e.errors()
     return valid_rows, invalid_rows
 
+def blank_row(schema_fields, uuid_fields):
+    return {
+        field: (str(uuid4()) if field in uuid_fields else None)
+        for field in schema_fields
+    }
+
 def render():
     st.header("📝 Manually Add Samples")
 
-    # Load schema and fields
-    schema_class, schema_fields = get_sample_schema()
+    # Load schema info
+    schema_class, schema_fields, uuid_fields = get_sample_schema()
 
-    # User input for number of rows
-    num_rows = st.number_input("How many new samples?", min_value=1, max_value=100, value=5)
+    # Initialize state
+    if "manual_entry_data" not in st.session_state:
+        st.session_state.manual_entry_data = [blank_row(schema_fields, uuid_fields)]
+    if "manual_entry_errors" not in st.session_state:
+        st.session_state.manual_entry_errors = {}
 
-    # Initial blank data
-    initial_data = get_initial_sample_data(num_rows, schema_fields)
+    # Editable grid
+    data_df = pd.DataFrame(st.session_state.manual_entry_data)
+    edited_rows = render_editable_grid(data_df)
+    st.session_state.manual_entry_data = edited_rows
 
-    # Render editable table
-    edited_rows = render_editable_grid(initial_data)
+    # Add Row button logic
+    if st.button("➕ Add Row"):
+        last_row_idx = len(edited_rows) - 1
+        last_row_data = edited_rows[last_row_idx]
 
-    # Validate user input
-    valid_rows, invalid_rows = validate_rows(edited_rows, schema_class)
+        try:
+            schema_class.model_validate(last_row_data)
+            st.session_state.manual_entry_errors.pop(last_row_idx, None)
+            st.session_state.manual_entry_data.append(blank_row(schema_fields, uuid_fields))
+        except ValidationError as e:
+            st.session_state.manual_entry_errors[last_row_idx] = str(e)
+            st.warning(f"⚠️ Row {last_row_idx + 1} is invalid. Fix errors before adding a new row.")
 
-    # Feedback on validation
-    if invalid_rows:
-        st.warning(f"⚠️ {len(invalid_rows)} row(s) have validation errors.")
-        for i, err in invalid_rows.items():
-            st.text(f"Row {i + 1}: {err}")
+    # Show errors below table
+    for idx, err in st.session_state.manual_entry_errors.items():
+        st.error(f"Row {idx + 1}: {err}")
 
-    # Submission button
+    # Submit logic
     if st.button("✅ Submit Valid Rows"):
+        valid_rows = []
+        st.session_state.manual_entry_errors = {}
+
+        for i, row in enumerate(st.session_state.manual_entry_data):
+            try:
+                schema_class.model_validate(row)
+                valid_rows.append(row)
+            except ValidationError as e:
+                st.session_state.manual_entry_errors[i] = str(e)
+
         if valid_rows:
-            # Replace with your own backend submission function
-            import_table_via_api("samples", valid_rows)
-            st.success(f"Submitted {len(valid_rows)} valid sample(s).")
+            # submit_records("samples", valid_rows)
+            st.success(f"✅ Submitted {len(valid_rows)} valid rows.")
+            st.session_state.manual_entry_data = [blank_row(schema_fields, uuid_fields)]
         else:
             st.error("❌ No valid rows to submit.")
+
+

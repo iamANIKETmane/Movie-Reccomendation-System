@@ -6,8 +6,22 @@ from app.core.settings import settings
 from app.import_registry import import_registry
 from pydantic import ValidationError
 
-#API_BASE = os.getenv("API_BASE", "http://127.0.0.1:8000")  # fallback for safety
 API_BASE = settings.API_BASE
+
+# GET request to the API
+def api_get(path: str, params: dict = {}) -> dict | None:
+    """
+    Generic GET request to any path under the API base.
+    Example: api_get("/samples/distinct/project_name")
+    """
+    try:
+        response = requests.get(f"{API_BASE}{path}", params=params)
+        response.raise_for_status()
+        return response.json()
+    except requests.RequestException as e:
+        print(f"❌ API GET failed for {path}: {e}")
+        return None
+
 
 #IMPORT - POST many records
 def import_table_via_api(table_name: str, data: list[dict]) -> dict:

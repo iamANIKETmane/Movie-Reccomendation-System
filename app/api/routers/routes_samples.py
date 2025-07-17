@@ -1,42 +1,39 @@
 # app/api/routes_samples.py
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, Query
-from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
-from app import crud
+from sqlalchemy import select, distinct
+from app import import_registry
 from app.schemas.samples import Sample
 from app.db.session import get_db
-from typing import List
 import uuid
-import io
-import pandas as pd
 
 router = APIRouter(prefix="/samples", tags=["samples"])
 
 fields = list(Sample.model_fields.keys())
 
-
-@router.get("/", response_model=List[Sample])
-def list_samples(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    return crud.get_samples(db, skip=skip, limit=limit)
-
-
-@router.get("/{sample_id}", response_model=Sample)
+#GET 
+@router.get("/{sample_id}")
 def read_sample(sample_id: uuid.UUID, db: Session = Depends(get_db)):
-    db_sample = crud.get_sample(db, sample_id)
+    model = import_registry["samples"]["model"]
+    schema = import_registry["samples"]["schema"]
+
+    db_sample = db.query(model).filter(model.id == sample_id).first()
     if db_sample is None:
         raise HTTPException(status_code=404, detail="Sample not found")
-    return db_sample
 
+    return schema.model_validate(db_sample)
 
-@router.delete("/{sample_id}", response_model=Sample)
-def delete_sample(sample_id: uuid.UUID, db: Session = Depends(get_db)):
-    sample = crud.delete_sample(db, sample_id)
-    if not sample:
-        raise HTTPException(status_code=404, detail="Sample not found")
-    return sample
+@router.get("/distinct/{table}/{field}")
+def get_distinct_field_values(table: str, field: str, db=Depends(get_db)):
+    model = import_registry[table]["model"]
+    if not hasattr(model, field):
+        return []
+    stmt = select(distinct(getattr(model, field))).limit(100)
+    return [row[0] for row in db.execute(stmt).all() if row[0] is not None]
 
-
+#TODO may not be necessary
+'''
 @router.get("/export", response_class=Response)
 def export_samples(
     request: Request,
@@ -82,3 +79,23 @@ def export_samples(
         media_type="text/csv",
         headers={"Content-Disposition": "attachment; filename=samples_export.csv"}
     )
+'''
+
+#DELETE
+@router.delete("/{sample_id}")
+def delete_sample(sample_id: uuid.UUID, db: Session = Depends(get_db)):
+    model = import_registry["samples"]["model"]
+    schema = import_registry["samples"]["schema"]
+
+    obj = db.query(model).filter(model.id == sample_id).first()
+    if not obj:
+        raise HTTPException(status_code=404, detail="Sample not found")
+
+    db.delete(obj)
+    db.commit()
+
+    return schema.model_validate(obj)
+
+
+
+
