@@ -1,4 +1,4 @@
-from dashboard_streamlit.ui import landing, view_samples, import_samples, link_documents, request_samples
+from dashboard_streamlit.ui import landing, view_samples, import_samples, add_samples, link_documents, request_samples
 import streamlit as st
 from dashboard_streamlit.auth import check_login_token
 
@@ -13,11 +13,12 @@ else:
     st.title("Sample Tracking Dashboard")
     st.write(f"✅ Logged in as **{st.session_state['user']['email']}**")
 
-    tab1, tab2, tab3, tab4 = st.tabs([
-        "View & Filter", "Import", "Link Documents", "Request Samples"
+    tab1, tab2, tab3, tab4, tab5 = st.tabs([
+        "View & Filter", "Import", "Manual Add" "Link Documents", "Request Samples"
     ])
 
     with tab1: view_samples.render()
     with tab2: import_samples.render()
-    with tab3: link_documents.render()
-    with tab4: request_samples.render()
+    with tab3: add_samples.render()
+    with tab4: link_documents.render()
+    with tab5: request_samples.render()

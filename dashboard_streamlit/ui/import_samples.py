@@ -1,6 +1,8 @@
 import streamlit as st
 import pandas as pd
-import numpy as np
+import numpy as npd
+import uuid
+from app.import_registry import import_registry
 from dashboard_streamlit.api_client import fetch_table
 from dashboard_streamlit.utils.convert_uuid import convert_uuid
 from dashboard_streamlit.services.file_loader import load_file
@@ -14,13 +16,19 @@ from dashboard_streamlit.utils.data_cleaning import (
     manual_matching,
     apply_final_column_mapping,
     clean_and_prepare_for_preview,
+    fill_in_missing_columns
 )
 
 def process_sample_import(user_df: pd.DataFrame):
+
     target_df = convert_uuid(fetch_table("samples"))
     if target_df.empty:
         st.warning("No reference data to match against.")
         return
+    
+    #get all fields in the current datase
+    schema_class = import_registry["samples"]["schema"]
+    all_schema_fields = list(schema_class.model_fields.keys())
 
     # Step 1: Standardize types
     user_df = standardize_column_types(user_df)
@@ -88,31 +96,67 @@ def process_sample_import(user_df: pd.DataFrame):
         skip_invalid=False  # or True, depending on user choice
         )
     
+    # Collect all fields from the database that have not been filled during the import
+    filled_fields = list(cleaned_df.columns)
+    unfilled_fields = [f for f in all_schema_fields if f not in filled_fields]
+    
+    user_decisions = {}
     if id_reassignments:
         for item in id_reassignments:
-            st.warning(f"Field `{item['field_name']}` contains non-UUID data like `{item['example_value']}`")
+            field_name = item["field_name"]
+            example_value = item["example_value"]
+
+            st.warning(f"Field `{field_name}` contains non-UUID data like `{example_value}`")
 
             choice = st.radio(
-                f"What would you like to do with the data in `{item['field_name']}`?",
+                f"What would you like to do with the data in `{field_name}`?",
                 ("Assign to another field", "Delete it"),
-                key=item['field_name']
+                key=f"radio_{field_name}"
             )
 
-            if choice == "Assign to another field" and item['suggested_name_fields']:
+            if choice == "Assign to another field":
                 selected_name_field = st.selectbox(
-                    "Choose a destination field:",
-                    item['suggested_name_fields'],
-                    key=f"select_{item['field_name']}"
+                    f"Choose a destination field for `{field_name}` data:",
+                    unfilled_fields,
+                    key=f"select_{field_name}"
                 )
-                # Save the user's reassignment decision here (e.g., into session state or apply immediately)
-            else:
-                # Mark for deletion or ignore
-                pass
+                user_decisions[field_name] = {
+                    "action": "reassign",
+                    "target": selected_name_field
+                }
+            elif choice == "Delete it":
+                user_decisions[field_name] = {
+                    "action": "delete"
+                }
+        
+        #print all fields that have been uploaded and the schema fields.
+        #TODO make this a helper function
+        st.write("Uploaded fields:", list(cleaned_df.columns))
+        st.write("Schema fields:", all_schema_fields)
+        
+        if st.button("Apply Fixes and Continue"):
+            for field_name, decision in user_decisions.items():
+                if decision["action"] == "reassign":
+                    target_field = decision["target"]
+        
+                    # Create the target field in df if missing
+                    if target_field not in cleaned_df.columns:
+                        cleaned_df[target_field] = None  # or pd.NA if you're using pandas>=1.0
 
-        st.stop()  # Pause until user resolves
+                    # Move the values from the original *_id field into the target field
+                    cleaned_df[target_field] = cleaned_df[target_field].combine_first(cleaned_df[field_name])
+
+                    # Generate new UUIDs for the *_id field
+                    cleaned_df[field_name] = [str(uuid.uuid4()) for _ in range(len(cleaned_df))]
+
+                elif decision["action"] == "delete":
+                    # Just clear out the *_id field or drop it if preferred
+                    cleaned_df[field_name] = [str(uuid.uuid4()) for _ in range(len(cleaned_df))]  # or df.drop(columns=field_name)
+
 
     # Step 9: Final cleanup
     preview_df = clean_and_prepare_for_preview(cleaned_df)
+    preview_df = fill_in_missing_columns(cleaned_df)
 
     # Step 10: Preview and confirm import
     st.subheader("📋 Final Preview Before Import")

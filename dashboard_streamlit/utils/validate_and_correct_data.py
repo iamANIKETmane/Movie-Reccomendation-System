@@ -48,7 +48,7 @@ def validate_and_correct_data(table_name: str, df: pd.DataFrame, auto_generate_u
         else:
             print(f"⚠️ Field '{field_name}' is an _id field with no corresponding *_name column in import.")
 
-    return df, valid_rows, invalid_rows
+    return df, valid_rows, invalid_rows, id_field_reassignment_suggestions
 
 def resolve_type(typ):
     """Unpack Optional[...] or Union[..., None] types."""

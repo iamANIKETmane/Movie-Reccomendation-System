@@ -17,17 +17,7 @@ def import_table_via_api(table_name: str, data: list[dict]) -> dict:
     if table_name not in import_registry:
         return {"success": False, "error": f"Unsupported table '{table_name}'"}
 
-    schema_class = import_registry[table_name]["schema"]
-
-    for i, row in enumerate(data):
-        for k, v in row.items():
-            if isinstance(v, float) and (math.isnan(v) or math.isinf(v)):
-                return {"success": False, "error": f"Invalid float in column '{k}': {v} (row={row})"}
-        try:
-            schema_class(**row)
-        except ValidationError as e:
-            return {"success": False, "error": f"Row {i} failed validation:\n{e}"}
-
+    breakpoint()
     try:
         response = requests.post(f"{API_BASE}/api/import/{table_name}", json=data)
         response.raise_for_status()

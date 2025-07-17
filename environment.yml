@@ -159,6 +159,7 @@ dependencies:
       - starlette==0.46.2
       - streamlit==1.46.0
       - streamlit-authenticator==0.4.2
+      - streamlit-aggrid
       - tenacity==9.1.2
       - terminado==0.18.1
       - tinycss2==1.4.0

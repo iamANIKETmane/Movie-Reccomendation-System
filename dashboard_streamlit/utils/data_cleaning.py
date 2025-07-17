@@ -1,4 +1,3 @@
-import numpy as np
 import pandas as pd
 import math
 from collections import Counter
@@ -6,6 +5,8 @@ from typing import Dict, List, Tuple
 import pyarrow as pa
 from difflib import get_close_matches
 import numpy as np
+from app.import_registry import import_registry
+from pydantic_core import PydanticUndefined as Undefined
 
 def standardize_column_types(df: pd.DataFrame) -> pd.DataFrame:
     cleaned = df.copy()
@@ -117,6 +118,20 @@ def clean_and_prepare_for_preview(df: pd.DataFrame) -> pd.DataFrame:
     df = df.where(pd.notnull(df), None)
     df = df.map(clean_nan_inf)
 
+    return df
+
+def fill_in_missing_columns(df: pd.DataFrame) -> pd.DataFrame:
+    
+    #get all fields from the database
+    schema = import_registry["samples"]["schema"]
+
+    for field_name, field_info in schema.model_fields.items():
+        if field_name not in df.columns:
+            if field_info.default_factory is not None:
+                breakpoint()
+                df[field_name] = field_info.default_factory()
+            else:
+                df[field_name] = None  # fallback if required field with no default
     return df
 
 def check_arrow_compatibility(col_data: pd.Series) -> None:
