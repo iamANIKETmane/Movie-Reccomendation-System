@@ -17,8 +17,15 @@ DROPDOWN_FIELDS = [
     "project_name", "location"
 ]
 
-def get_existing_values(field_name):
-    return api_get(f"/distinct/samples/{field_name}")
+def get_existing_values(field_name: str) -> list:
+    """
+    Retrieve distinct values for a given field from the samples table using
+    the API.  The backend exposes this under `/samples/distinct/{table}/{field}`.
+    If the API call fails or returns None, an empty list is returned to avoid
+    errors when constructing dropdown options.
+    """
+    result = api_get(f"/samples/distinct/{TABLE}/{field_name}")
+    return result if isinstance(result, list) else []
 
 
 def get_sample_schema():
@@ -119,9 +126,12 @@ def render():
 
     # Submit logic
     if st.button("✅ Submit Valid Rows"):
-        valid_rows = []
+        valid_rows: list[dict] = []
+        # Reset any previous validation errors
         st.session_state.manual_entry_errors = {}
 
+        # Validate each row using the schema.  If a row fails
+        # validation, record the error message keyed by its index.
         for i, row in enumerate(st.session_state.manual_entry_data):
             try:
                 schema_class.model_validate(row)
@@ -130,9 +140,16 @@ def render():
                 st.session_state.manual_entry_errors[i] = str(e)
 
         if valid_rows:
-            # submit_records("samples", valid_rows)
-            st.success(f"✅ Submitted {len(valid_rows)} valid rows.")
-            st.session_state.manual_entry_data = [blank_row(schema_fields, uuid_fields)]
+            # Persist the records to the backend API.  Wrap the call in
+            # a try/except so that network issues or API errors are
+            # surfaced to the user.
+            api_result = import_table_via_api(TABLE, valid_rows)
+            if api_result.get("success"):
+                st.success(f"✅ Submitted {len(valid_rows)} valid row(s).")
+                # Reset the form to a single blank row
+                st.session_state.manual_entry_data = [blank_row(schema_fields, uuid_fields)]
+            else:
+                st.error(f"❌ Failed to submit rows: {api_result.get('error')}")
         else:
             st.error("❌ No valid rows to submit.")
 

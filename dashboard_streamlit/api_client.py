@@ -31,7 +31,7 @@ def import_table_via_api(table_name: str, data: list[dict]) -> dict:
     if table_name not in import_registry:
         return {"success": False, "error": f"Unsupported table '{table_name}'"}
 
-    breakpoint()
+    # Removed inadvertent breakpoint which halted execution during imports.
     try:
         response = requests.post(f"{API_BASE}/api/import/{table_name}", json=data)
         response.raise_for_status()
@@ -48,14 +48,31 @@ def import_table_via_api(table_name: str, data: list[dict]) -> dict:
 def post_object_via_api(table_name: str, data: dict) -> dict:
     """
     Generic single-record POST helper for any table using the import registry.
-    Validates using the correct schema and posts to /api/{table_name}.
+
+    This function validates the input data against the Pydantic schema
+    associated with `table_name` and then issues a POST request to
+    create a new record.  Due to inconsistent path naming in the
+    backend, most tables are created via their pluralised root path
+    (e.g., `/projects`), while some special endpoints (like the
+    bulk import) are under `/api/`.
+
+    To accommodate this, the helper constructs the correct endpoint
+    dynamically:
+
+      * For tables registered in `import_registry`, the default
+        assumption is to post to `/{table_name}`.
+      * If the backend defines a different path for a given table,
+        that special case should be added here.
+
+    Returns a dict with `success` indicating HTTP success and either
+    `response` or `error` keys.
     """
     if table_name not in import_registry:
         return {"success": False, "error": f"Unsupported table '{table_name}'"}
 
     schema = import_registry[table_name]["schema"]
 
-    # Float validation
+    # Validate floats for NaN/inf values before hitting the API
     for k, v in data.items():
         if isinstance(v, float) and (math.isnan(v) or math.isinf(v)):
             return {"success": False, "error": f"Invalid float in column '{k}': {v}"}
@@ -66,9 +83,16 @@ def post_object_via_api(table_name: str, data: dict) -> dict:
     except ValidationError as e:
         return {"success": False, "error": f"Validation failed:\n{e}"}
 
-    # Submit to API
+    # Determine endpoint for the POST.  Most resources live at the
+    # root-level plural path (e.g. `/projects`).  Special-case any
+    # tables that require different prefixes here.
+    if table_name == "documents":
+        endpoint = f"/documents"
+    else:
+        endpoint = f"/{table_name}"
+
     try:
-        response = requests.post(f"{API_BASE}/api/{table_name}", json=validated.dict())
+        response = requests.post(f"{API_BASE}{endpoint}", json=validated.dict())
         response.raise_for_status()
         return {"success": True, "response": response.json()}
     except requests.HTTPError as e:
