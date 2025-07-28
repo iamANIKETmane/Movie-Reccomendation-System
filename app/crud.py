@@ -14,14 +14,39 @@ def create_sample(db: Session, sample: schemas.samples.SampleCreate) -> models.s
     db.refresh(db_sample)
     return db_sample
 
-def get_sample(db: Session, sample_id: uuid.UUID) -> models.Sample:
-    return db.query(models.sample.Sample).filter(models.samples.Sample.sample_id == sample_id).first()
+def get_sample(db: Session, sample_id: uuid.UUID) -> models.samples.Sample:
+    """
+    Fetch a single sample by its UUID.  This function previously referenced
+    `models.sample.Sample`, which does not exist (the module is pluralized
+    under `models.samples`).  Using the correct model ensures the query
+    executes without raising an `AttributeError`.
+    """
+    return (
+        db.query(models.samples.Sample)
+        .filter(models.samples.Sample.sample_id == sample_id)
+        .first()
+    )
 
 def get_samples(db: Session, skip: int = 0, limit: int = 100):
-    return db.query(models.samples.Sample).offset(skip).limit(limit).all()
+    """Return a paginated list of samples."""
+    return (
+        db.query(models.samples.Sample)
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
 
 def delete_sample(db: Session, sample_id: uuid.UUID):
-    sample = db.query(models.samples.Sample).filter(models.sample.Sample.sample_id == sample_id).first()
+    """
+    Delete a sample by its UUID.  Correctly references the pluralised `samples`
+    module when filtering on the sample_id.  If found, the sample is removed
+    from the database and returned; otherwise returns None.
+    """
+    sample = (
+        db.query(models.samples.Sample)
+        .filter(models.samples.Sample.sample_id == sample_id)
+        .first()
+    )
     if sample:
         db.delete(sample)
         db.commit()
@@ -36,7 +61,18 @@ def create_location(db: Session, location: schemas.locations.LocationCreate) -> 
     return db_location
 
 def get_location(db: Session, location_id: uuid.UUID) -> models.locations.Location:
-    return db.query(models.locations.Location).filter(models.Location.location_id == location_id).first()
+    """
+    Retrieve a single location by UUID.  The previous implementation mixed
+    namespaced attributes (using `models.Location` instead of
+    `models.locations.Location` in the filter), which would raise an
+    AttributeError.  This function consistently references the pluralised
+    module.
+    """
+    return (
+        db.query(models.locations.Location)
+        .filter(models.locations.Location.location_id == location_id)
+        .first()
+    )
 
 
 def get_locations(db: Session, skip: int = 0, limit: int = 100):

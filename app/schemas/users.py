@@ -1,12 +1,17 @@
 # app/schemas/users.py
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel
 from uuid import UUID
 
 class UserBase(BaseModel):
     user_id: UUID
     name: str
-    email: EmailStr
+    # EmailStr requires the optional `email_validator` dependency.  To
+    # avoid runtime import errors when that library is not installed,
+    # simply treat email addresses as plain strings.  Basic email
+    # validation can be reintroduced later if desired by installing
+    # email-validator and switching this annotation back.
+    email: str
     role: str
 
 class UserCreate(UserBase):

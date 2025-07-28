@@ -1,18 +1,46 @@
 # app/api/routes_samples.py
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, Query
+from fastapi.responses import StreamingResponse  # type: ignore
 from sqlalchemy.orm import Session
 from sqlalchemy import select, distinct
+import pandas as pd  # type: ignore
+import io
+import uuid
+
 from app import import_registry
 from app.schemas.samples import Sample
 from app.db.session import get_db
-import uuid
 
+# Initialise router for sample-related endpoints.  Prefixing paths
+# with "/samples" groups these under the same tag in the OpenAPI doc.
 router = APIRouter(prefix="/samples", tags=["samples"])
 
+# Extract the list of sample fields from the Pydantic schema.  This is
+# later used when serialising ORM objects into a DataFrame for export.
 fields = list(Sample.model_fields.keys())
 
-#GET 
+@router.get("/", response_model=list[Sample])
+def list_samples(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1),
+    db: Session = Depends(get_db),
+):
+    """
+    List samples with optional pagination.
+
+    Returns a list of Sample schemas.  Pagination is controlled by
+    the `skip` and `limit` query parameters.  The default limit is
+    100 records.
+    """
+    model = import_registry["samples"]["model"]
+    schema = import_registry["samples"]["schema"]
+
+    query = db.query(model).offset(skip).limit(limit)
+    objs = query.all()
+    return [schema.model_validate(obj) for obj in objs]
+
+# GET
 @router.get("/{sample_id}")
 def read_sample(sample_id: uuid.UUID, db: Session = Depends(get_db)):
     model = import_registry["samples"]["model"]
@@ -32,54 +60,85 @@ def get_distinct_field_values(table: str, field: str, db=Depends(get_db)):
     stmt = select(distinct(getattr(model, field))).limit(100)
     return [row[0] for row in db.execute(stmt).all() if row[0] is not None]
 
-#TODO may not be necessary
-'''
-@router.get("/export", response_class=Response)
+@router.get("/export")
 def export_samples(
     request: Request,
     skip: int = Query(0, ge=0),
-    limit: int = Query(100, ge=1),
-    format: str = Query("csv"),
-    db: Session = Depends(get_db)
+    limit: int = Query(1000, ge=1),
+    format: str = Query("csv", pattern="^(csv|xlsx)$"),
+    db: Session = Depends(get_db),
 ):
-    query = db.query(Sample)
+    """
+    Export samples to CSV or XLSX.
 
-    # Apply query param filters dynamically
-    for field in Sample.model_fields:
+    This endpoint returns a subset of sample records in either CSV or XLSX
+    format.  Clients can optionally provide query parameters that match
+    sample fields to filter the exported dataset.  For example, a
+    request to `/samples/export?project_id=<uuid>` will only include
+    samples belonging to that project.  Pagination is supported via
+    `skip` and `limit`.
+
+    Query parameters:
+      - skip: number of records to skip from the start (pagination)
+      - limit: maximum number of records to return
+      - format: `csv` or `xlsx` (default: csv)
+      - <sample_field>: value to filter by (e.g. project_id=...)
+
+    Returns a streaming response with the appropriate content type and
+    Content-Disposition header so that browsers will prompt for
+    download.
+    """
+    # Look up the SQLAlchemy model for samples from the dynamic registry
+    model = import_registry["samples"]["model"]
+    # Build a base query on the samples table
+    query = db.query(model)
+
+    # Apply dynamic filters based on query params.  We iterate over
+    # fields defined on the schema to avoid accidentally filtering on
+    # unsupported fields.
+    for field in fields:
         if field in {"skip", "limit", "format"}:
             continue
         value = request.query_params.get(field)
-        if value:
-            col = getattr(Sample, field, None)
+        if value is not None and value != "":
+            col = getattr(model, field, None)
             if col is not None:
                 query = query.filter(col == value)
 
+    # Apply offset/limit for pagination
     samples = query.offset(skip).limit(limit).all()
     if not samples:
         raise HTTPException(status_code=404, detail="No samples found")
 
-    # Convert samples to DataFrame
-    df = pd.DataFrame([{field: getattr(s, field, None) for field in fields} for s in samples])
+    # Serialise each sample row into a dict keyed by field names.  We use
+    # getattr to gracefully handle any missing attributes.
+    rows = [
+        {field: getattr(s, field, None) for field in fields}
+        for s in samples
+    ]
 
+    # Construct a DataFrame for easy CSV/XLSX generation
+    df = pd.DataFrame(rows, columns=fields)
+
+    # Output as XLSX if requested
     if format == "xlsx":
-        output = io.BytesIO()
-        df.to_excel(output, index=False)
-        output.seek(0)
+        buffer = io.BytesIO()
+        df.to_excel(buffer, index=False)
+        buffer.seek(0)
         return StreamingResponse(
-            output,
+            buffer,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            headers={"Content-Disposition": "attachment; filename=samples_export.xlsx"}
+            headers={"Content-Disposition": "attachment; filename=samples_export.xlsx"},
         )
 
     # Default to CSV
-    output = io.StringIO()
-    df.to_csv(output, index=False)
+    csv_str_io = io.StringIO()
+    df.to_csv(csv_str_io, index=False)
     return Response(
-        content=output.getvalue(),
+        content=csv_str_io.getvalue(),
         media_type="text/csv",
-        headers={"Content-Disposition": "attachment; filename=samples_export.csv"}
+        headers={"Content-Disposition": "attachment; filename=samples_export.csv"},
     )
-'''
 
 #DELETE
 @router.delete("/{sample_id}")

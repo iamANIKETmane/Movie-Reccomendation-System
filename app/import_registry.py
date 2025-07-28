@@ -68,25 +68,26 @@ for _, module_name, _ in pkgutil.iter_modules(schemas.__path__, schemas.__name__
     except Exception as e:
         print(f"⚠️ Error loading schema module {module_name}: {e}")
 
-# Report issues
+# Report any missing definitions but do not halt application startup.  The
+# registry will still be populated with the tables that could be resolved.
 if missing_models:
-    print("⚠️ Missing model definitions:")
+    logger.warning("Missing model definitions:")
     for table, model in missing_models:
-        print(f"  - Table '{table}': expected model class '{model}' in app.models.{table}")
+        logger.warning("  - Table '%s': expected model class '%s' in app.models.%s", table, model, table)
 
 if missing_schemas:
-    print("⚠️ Missing schema definitions:")
+    logger.warning("Missing schema definitions:")
     for table, schema in missing_schemas:
-        print(f"  - Table '{table}': expected schema '{schema}' in app.schemas.{table}")
+        logger.warning("  - Table '%s': expected schema '%s' in app.schemas.%s", table, schema, table)
 
 if missing_crud:
-    print("⚠️ Missing CRUD functions:")
+    logger.warning("Missing CRUD functions:")
     for table, fn in missing_crud:
-        print(f"  - Table '{table}': expected function '{fn}' in app.crud")
+        logger.warning("  - Table '%s': expected function '%s' in app.crud", table, fn)
 
-print(f"\n✅ Import registry loaded with {len(import_registry)} tables.")
+logger.info("Import registry loaded with %d table(s).", len(import_registry))
 
-# Optional: treat any missing item as a blocker
-if missing_models or missing_schemas or missing_crud:
-    raise RuntimeError("❌ Import registry incomplete. See warnings above.")
+# Do not raise an exception if some definitions are missing.  This allows
+# partial functionality (e.g., importing known tables) while highlighting
+# configuration issues via the log above.
 

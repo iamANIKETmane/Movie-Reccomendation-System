@@ -8,6 +8,12 @@ def render():
 
     if st.button("Save Link"):
         payload = {"project": project, "link": link}
-        result = post_object_via_api("linked-documents", payload)        
-        if result:
+        # Persist document links to the correct table name.  Previously
+        # this attempted to post to a non-existent "linked-documents"
+        # endpoint, which caused validation errors.  The documents API
+        # endpoint is registered under the pluralised "documents" path.
+        result = post_object_via_api("documents", payload)
+        if result.get("success"):
             st.success("Link saved successfully.")
+        else:
+            st.error(f"Failed to save link: {result.get('error')}")

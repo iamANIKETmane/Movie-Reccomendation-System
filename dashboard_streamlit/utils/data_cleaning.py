@@ -121,17 +121,28 @@ def clean_and_prepare_for_preview(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 def fill_in_missing_columns(df: pd.DataFrame) -> pd.DataFrame:
-    
-    #get all fields from the database
+    """
+    Ensure that the DataFrame contains all fields defined in the samples
+    schema.  If a field is missing and has a default factory, that factory
+    will be invoked once and the value will be used for every row.  For
+    optional fields with no default, a column of None values will be added.
+
+    Previously this function contained a stray `breakpoint()` call, which
+    halted execution during imports.  That has been removed and the
+    function now operates without interrupting the user experience.
+    """
+    # Get all fields from the sample schema
     schema = import_registry["samples"]["schema"]
 
     for field_name, field_info in schema.model_fields.items():
         if field_name not in df.columns:
             if field_info.default_factory is not None:
-                breakpoint()
-                df[field_name] = field_info.default_factory()
+                # Use the same default for all rows
+                default_value = field_info.default_factory()
+                df[field_name] = [default_value] * len(df)
             else:
-                df[field_name] = None  # fallback if required field with no default
+                # Fallback for optional fields with no default
+                df[field_name] = None
     return df
 
 def check_arrow_compatibility(col_data: pd.Series) -> None:

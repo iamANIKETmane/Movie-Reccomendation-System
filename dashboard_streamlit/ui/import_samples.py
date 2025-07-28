@@ -155,16 +155,20 @@ def process_sample_import(user_df: pd.DataFrame):
 
 
     # Step 9: Final cleanup
-    preview_df = clean_and_prepare_for_preview(cleaned_df)
-    preview_df = fill_in_missing_columns(cleaned_df)
+    # Ensure all required fields exist and fill with defaults or None where
+    # appropriate.  Then convert NaN/inf values to None to make the data JSON
+    # serialisable.  Use a copy of cleaned_df so that the original is not
+    # further mutated.
+    preview_df = fill_in_missing_columns(cleaned_df.copy())
+    preview_df = clean_and_prepare_for_preview(preview_df)
 
     # Step 10: Preview and confirm import
     st.subheader("📋 Final Preview Before Import")
-    st.dataframe(cleaned_df)
+    st.dataframe(preview_df)
 
     if st.button("Confirm Import"):
         samples_dict = preview_df.to_dict(orient="records")
-        result = import_table_via_api("samples",samples_dict)
+        result = import_table_via_api("samples", samples_dict)
         if result.get("success"):
             st.success("✅ Import successful!")
         else:
