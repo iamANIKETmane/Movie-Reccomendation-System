@@ -1,8 +1,9 @@
 
-.env
+# Ignore environment variable files
+*.env
 
 # Ignore Python bytecode
 __pycache__/
 *.py[cod]
 *.pyo
-*.pyc
+*.pyc.env

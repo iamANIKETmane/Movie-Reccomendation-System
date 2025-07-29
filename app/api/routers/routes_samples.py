@@ -7,8 +7,7 @@ from sqlalchemy import select, distinct
 import pandas as pd  # type: ignore
 import io
 import uuid
-
-from app import import_registry
+from app.import_registry import import_registry
 from app.schemas.samples import Sample
 from app.db.session import get_db
 

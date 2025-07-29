@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.db.session import get_db
-from app import import_registry
+from app.import_registry import import_registry
 
 router = APIRouter(prefix="/api/table", tags=["generic"])
 

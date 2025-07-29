@@ -4,6 +4,15 @@ from dashboard_streamlit.auth import check_login_token
 
 check_login_token()
 
+#temporar ily set a user in session state for development purposes
+if "user" not in st.session_state:
+    st.session_state["user"] = {
+        "email": "dev@example.com",
+        "name": "Developer",
+        "role": "admin",
+        "token": "dev-token"  # Optional, if used in headers
+    }
+
 if "user" not in st.session_state:
     landing.render()
     st.warning("🔐 Please log in to access the dashboard.")

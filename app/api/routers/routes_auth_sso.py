@@ -1,14 +1,14 @@
 from fastapi import APIRouter, Request, Depends
 from starlette.responses import RedirectResponse
 from sqlalchemy.orm import Session
-from app.core.sso import oauth
+from app.sso import oauth
 from app.db.session import SessionLocal
 from app.models.users import User
 from app.admin.user_tools import create_user
 from jose import jwt
 import os
 from datetime import datetime, timedelta
-from app.core.settings import settings
+from app.settings import settings
 from app.db.session import get_db
 
 SECRET_KEY = settings.SECRET_KEY

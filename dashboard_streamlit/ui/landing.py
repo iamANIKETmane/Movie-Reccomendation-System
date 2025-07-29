@@ -2,7 +2,7 @@ from sqlalchemy import text
 from app.db.session import SessionLocal, engine
 import streamlit as st
 import pandas as pd
-from app.core.settings import settings
+from app.settings import settings
 
 SECRET_KEY = settings.SECRET_KEY
 ALGORITHM = settings.ALGORITHM

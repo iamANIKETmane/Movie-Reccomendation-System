@@ -2,7 +2,7 @@ import requests
 import math
 import pandas as pd
 import streamlit as st
-from app.core.settings import settings
+from app.settings import settings
 from app.import_registry import import_registry
 from pydantic import ValidationError
 

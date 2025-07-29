@@ -3,8 +3,8 @@
 import os
 from datetime import datetime, timedelta
 from jose import jwt
-from app.core.sso import oauth
-from app.core.settings import settings
+from app.sso import oauth
+from app.settings import settings
 
 SECRET_KEY = settings.SECRET_KEY
 ALGORITHM = settings.ALGORITHM
