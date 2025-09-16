@@ -1,17 +1,32 @@
-from sqlalchemy import text
+"""JWT-based authentication helper for the Streamlit dashboard.
+
+Purpose:
+    Interpret the one-time login token delivered to the Streamlit app,
+    caching the decoded user profile in Streamlit session state so pages
+    know whether the visitor is authenticated.
+
+Usage:
+    from dashboard_streamlit.auth import check_login_token
+    check_login_token()
+
+Key Sections:
+    - Development branch: seeds a fake user when DEV_MODE is enabled.
+    - Token branch: reads the `token` query param and decodes the JWT.
+"""
+
 import streamlit as st
-import os
-from jose import jwt, JWTError
-import os
-import streamlit as st
-from app.settings import settings 
+from jose import JWTError, jwt
+
+from app.settings import settings
 
 SECRET_KEY = settings.SECRET_KEY
 ALGORITHM = settings.ALGORITHM
 
-def check_login_token():
+
+def check_login_token() -> None:
+    """Populate Streamlit session_state with user info if a token is present."""
     if settings.DEV_MODE:
-        # 🔓 Inject a fake user in dev mode
+        # Inject a fake admin user so local UI exploration is frictionless.
         st.session_state["user"] = {
             "email": "dev@example.com",
             "name": "Dev User",
@@ -20,7 +35,7 @@ def check_login_token():
         st.session_state["login_checked"] = True
         return
 
-    # 👇 Normal behavior (parse JWT token from query string)
+    # Normal behavior: parse JWT token from the query string on first load.
     params = st.query_params
 
     if "token" in params and "login_checked" not in st.session_state:
@@ -35,8 +50,6 @@ def check_login_token():
             st.session_state["login_checked"] = True
             st.query_params.clear()
             st.rerun()
-        except JWTError as e:
-            st.error(f"❌ Invalid or expired login token: {e}")
+        except JWTError as exc:
+            st.error(f"Invalid or expired login token: {exc}")
             st.stop()
-
-

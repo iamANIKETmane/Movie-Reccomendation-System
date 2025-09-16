@@ -1,3 +1,14 @@
+"""Administrative helper functions for managing privileged users.
+
+Purpose:
+    Provide scripts and utilities that create or modify administrator accounts.
+
+Usage:
+    from app.admin.user_tools import *
+
+Key Sections:
+    - Helper routines: orchestrate database changes for admin users.
+"""
 # app/admin/user_tools.py
 
 from app.models.users import User
@@ -29,3 +40,9 @@ def create_user(
     db.commit()
     db.refresh(new_user)
     return new_user
+
+
+
+
+
+

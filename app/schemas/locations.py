@@ -1,3 +1,14 @@
+"""Pydantic schema models for Location payloads.
+
+Purpose:
+    Validate request and response bodies associated with Location resources.
+
+Usage:
+    from app.schemas.locations import Location
+
+Key Sections:
+    - Location: data structure and field validation rules.
+"""
 from pydantic import BaseModel
 from uuid import UUID
 from typing import Optional
@@ -19,3 +30,9 @@ class Location(LocationBase):
     id: UUID
     class Config:
         from_attributes = True
+
+
+
+
+
+

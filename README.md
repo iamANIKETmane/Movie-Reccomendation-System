@@ -5,7 +5,7 @@ This backend system is built using **FastAPI**, **PostgreSQL**, **SQLAlchemy**, 
 
 ---
 
-## 🧱 Core Components
+## Core Components
 
 ### 1. PostgreSQL
 Your relational database to store all sample data. Defined via SQLAlchemy models.
@@ -20,13 +20,7 @@ Defines your models and interacts with the PostgreSQL database.
 
 ### 3. Alembic
 Used for version-controlled database migrations.
-
-**Commands**:
-```bash
-docker-compose exec web alembic revision --autogenerate -m "initial"
-docker-compose exec web alembic upgrade head
-```
-
+---
 ### 4. FastAPI
 RESTful API server that connects routes to your SQL database using dependency-injected sessions.
 
@@ -35,28 +29,7 @@ Allows for background processing tasks (e.g., syncing data with external tools l
 
 ---
 
-## 📦 Usage Instructions
-
-### Start all services
-```bash
-docker-compose up --build
-```
-
-### Access API documentation
-Open your browser to:
-```
-http://localhost:8000/docs
-```
-
-### Start a background task
-```python
-from app.background import example_task
-example_task.delay("run this")
-```
-
----
-
-## 🛠 API Database Integration
+## API Database Integration
 
 1. SQLAlchemy connects via the `DATABASE_URL` in `.env`.
 2. Alembic uses this URL to generate and apply schema changes.
@@ -69,7 +42,7 @@ def endpoint(db: Session = Depends(get_db)):
 
 ---
 
-## 🔗 Help Route
+## Help Route
 
 You can also visit `/help` while the app is running to get this information dynamically:
 ```

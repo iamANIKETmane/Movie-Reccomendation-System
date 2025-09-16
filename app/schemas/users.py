@@ -1,3 +1,14 @@
+"""Pydantic schema models for User payloads.
+
+Purpose:
+    Validate request and response bodies associated with User resources.
+
+Usage:
+    from app.schemas.users import User
+
+Key Sections:
+    - User: data structure and field validation rules.
+"""
 # app/schemas/users.py
 
 from pydantic import BaseModel
@@ -21,3 +32,9 @@ class User(UserBase):
     id: UUID
     class Config:
         from_attributes = True
+
+
+
+
+
+

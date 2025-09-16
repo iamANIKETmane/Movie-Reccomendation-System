@@ -1,3 +1,18 @@
+"""Centralized CRUD helpers for the SampleDatabase domain models.
+
+Purpose:
+    Keep database access patterns consistent by routing all create/read/
+    update/delete operations for each SQLAlchemy model through this module.
+
+Usage:
+    from app import crud
+    sample = crud.create_sample(db, sample_payload)
+
+Key Sections:
+    - Sample operations: create_sample, get_sample, list_samples, etc.
+    - Project/Document/Location helpers: manage auxiliary reference data.
+    - Request/Shipment/Score utilities: support downstream workflows.
+"""
 # -----------------------------
 # app/crud.py
 # -----------------------------
@@ -225,6 +240,7 @@ def delete_request(db: Session, request_id: str) -> models.requests.Request | No
         db.delete(request)
         db.commit()
     return request
+
 
 
 

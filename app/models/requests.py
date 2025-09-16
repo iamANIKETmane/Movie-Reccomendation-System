@@ -1,13 +1,23 @@
-from sqlalchemy import Column, String, Date, Enum, DateTime, func
-from . import Base
+"""Models capturing requests made against stored samples."""
+
 import enum
 
+from sqlalchemy import Column, Date, DateTime, Enum, String, func
+
+from . import Base
+
+
 class RequestStatus(str, enum.Enum):
+    """Enumerated states a sample request can occupy."""
+
     pending = "pending"
     approved = "approved"
     rejected = "rejected"
 
+
 class Request(Base):
+    """Details a reservation or request window for a particular sample."""
+
     __tablename__ = "sample_requests"
 
     id = Column(String, primary_key=True, index=True)

@@ -1,3 +1,18 @@
+"""Thin HTTP client for the Streamlit dashboard to talk to FastAPI.
+
+Purpose:
+    Centralize API interactions so UI code can call descriptive helpers
+    rather than handcrafting requests.Session logic.
+
+Usage:
+    from dashboard_streamlit import api_client
+    samples = api_client.fetch_table('samples')
+
+Key Sections:
+    - api_get: generic GET wrapper that surfaces JSON results.
+    - import_table_via_api: bulk upload helper using the import registry.
+    - post_object_via_api: single-record validator and POST utility.
+"""
 import requests
 import math
 import pandas as pd
@@ -5,6 +20,7 @@ import streamlit as st
 from app.settings import settings
 from app.import_registry import import_registry
 from pydantic import ValidationError
+import json
 
 API_BASE = settings.API_BASE
 
@@ -19,7 +35,7 @@ def api_get(path: str, params: dict = {}) -> dict | None:
         response.raise_for_status()
         return response.json()
     except requests.RequestException as e:
-        print(f"❌ API GET failed for {path}: {e}")
+        print(f"API GET failed for {path}: {e}")
         return None
 
 
@@ -31,7 +47,9 @@ def import_table_via_api(table_name: str, data: list[dict]) -> dict:
     if table_name not in import_registry:
         return {"success": False, "error": f"Unsupported table '{table_name}'"}
 
-    # Removed inadvertent breakpoint which halted execution during imports.
+    print(f"Uploading {len(data)} records to {API_BASE}/api/import/{table_name}")
+    print(json.dumps(data[0], indent=2))  # or more if needed
+
     try:
         response = requests.post(f"{API_BASE}/api/import/{table_name}", json=data)
         response.raise_for_status()
@@ -195,3 +213,4 @@ def list_table_paginated(table_name: str, params: dict = {}) -> dict:
             return {"success": False, "error": e.response.text}
     except requests.RequestException as e:
         return {"success": False, "error": str(e)}
+

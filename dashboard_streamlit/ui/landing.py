@@ -1,3 +1,15 @@
+"""Streamlit page component for the Landing workflow.
+
+Purpose:
+    Render the interactive UI that guides users through the Landing process.
+
+Usage:
+    from dashboard_streamlit.ui import landing
+    landing.render()
+
+Key Sections:
+    - render(): constructs the Streamlit layout and triggers supporting services.
+"""
 from sqlalchemy import text
 from app.db.session import SessionLocal, engine
 import streamlit as st
@@ -11,10 +23,10 @@ SSO_LOGIN_URL = settings.SSO_LOGIN_URL
 #def render():
 #    st.set_page_config(page_title="Sample Tracking | Login", layout="centered")
 #
-#    st.title("🧪 Sample Tracking System")
+#    st.title(" Sample Tracking System")
 #    st.markdown("Welcome! Please log in with your institutional account to continue.")
 #
-#    if st.button("🔐 Log in with NYU Langone account"):
+#    if st.button(" Log in with NYU Langone account"):
 #        st.markdown(f"[Click here if not redirected]({SSO_LOGIN_URL})", unsafe_allow_html=True)
 #        st.query_params["redirect"] = "yes"
 #        st.rerun()
@@ -33,10 +45,10 @@ SSO_LOGIN_URL = settings.SSO_LOGIN_URL
 def render():
     st.set_page_config(page_title="Sample Tracking | Login", layout="centered")
 
-    st.title("🧪 Sample Tracking System")
+    st.title("Sample Tracking System")
     st.markdown("Welcome! Please log in with your institutional account to continue.")
 
-    if st.button("🔐 Log in with NYU Langone account"):
+    if st.button("Log in with NYU Langone account"):
         st.session_state["redirect_now"] = True
         st.rerun()
 
@@ -50,5 +62,13 @@ def render():
             unsafe_allow_html=True
         )
         st.stop()
+
+
+
+
+
+
+
+
 
 

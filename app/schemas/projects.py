@@ -1,3 +1,14 @@
+"""Pydantic schema models for Project payloads.
+
+Purpose:
+    Validate request and response bodies associated with Project resources.
+
+Usage:
+    from app.schemas.projects import Project
+
+Key Sections:
+    - Project: data structure and field validation rules.
+"""
 # app/schemas/projects.py
 from pydantic import BaseModel
 from uuid import UUID
@@ -23,3 +34,9 @@ class Project(ProjectBase):
     project_id: UUID  # if you use a public-facing one
     class Config:
         from_attributes = True
+
+
+
+
+
+

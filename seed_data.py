@@ -1,53 +1,69 @@
-# seed_data.py
+"""Seed the development database with a minimum viable dataset.
+
+Purpose:
+    Provide deterministic fixtures that exercise cross-table relationships
+    so developers can test features without manually creating records.
+
+Usage:
+    python seed_data.py
+    The script assumes the database connection defined in SessionLocal is
+    reachable and will create user, project, location, sample, score, and
+    shipment entries if they do not already exist.
+
+Key Sections:
+    - seed(): orchestrates record creation in logical blocks by model type.
+    - Error handling: rolls back on exceptions to avoid partial inserts.
+"""
+
+from datetime import date, datetime
 
 from app.db.session import SessionLocal
-from app.models.users import User
-from app.models.projects import Project
 from app.models.locations import Location
+from app.models.projects import Project
 from app.models.samples import Sample
 from app.models.scores import Score
 from app.models.shipments import Shipment
-from datetime import date
-import uuid
-from datetime import datetime
+from app.models.users import User
 
-def seed():
+
+def seed() -> None:
+    """Populate the database with a linked set of sample tracking records."""
     db = SessionLocal()
 
     try:
-        # Create a user
+        # Create a user record that will own downstream entities.
         user = User(
             name="Test User",
             email="test_that_user7@example.com",
-            role="Admin"
+            role="Admin",
         )
         db.add(user)
         db.commit()
         db.refresh(user)
 
-        # Create a project owned by the user
+        # Create a project owned by the seeded user to anchor samples.
         project = Project(
             project_name="Test Project",
             description="Test project for seeding",
             owner_id=user.id,
-            created_at=datetime.utcnow()
+            created_at=datetime.utcnow(),
         )
         db.add(project)
         db.commit()
         db.refresh(project)
 
-        # Create a location
+        # Create a physical storage location so samples have a destination.
         location = Location(
             name="Test Freezer",
             location_type="Storage",
             address="123 Lab Ave",
-            contact_info="test@example.com"
+            contact_info="test@example.com",
         )
         db.add(location)
         db.commit()
         db.refresh(location)
 
-        # Create a sample
+        # Create a representative sample that references the project/location.
         sample = Sample(
             sample_name="Sample A1",
             status="stored",
@@ -57,16 +73,15 @@ def seed():
             benchling_id="BNCH-001",
             received_date=datetime.utcnow().date(),
             location_id=location.id,
-            notes="Initial test sample"
+            notes="Initial test sample",
         )
-
         db.add(sample)
         db.commit()
         db.refresh(sample)
-        
-        # Create a score
+
+        # Attach evaluation data so UI elements showing scores have content.
         score = Score(
-            sample_id=sample.id,  
+            sample_id=sample.id,
             time_to_sample=0,
             preciousness=0,
             priority_level=0,
@@ -77,34 +92,35 @@ def seed():
             cost_to_run=0,
             previous_failures=0,
             weighted_score=1,
-            recommendation='Yes'
+            recommendation="Yes",
         )
         db.add(score)
         db.commit()
         db.refresh(score)
-        
-        # Create a shipment
+
+        # Seed a shipment to exercise logistics views and exports.
         shipment = Shipment(
-            from_location = location.id,
-            to_location = location.id,
-            sample_id = sample.id,
-            ship_date = date.today(),
-            arrival_date = date.today(),
-            tracking_number = "1",
-            carrier = "Fedex",
-            status = "pending"
+            from_location=location.id,
+            to_location=location.id,
+            sample_id=sample.id,
+            ship_date=date.today(),
+            arrival_date=date.today(),
+            tracking_number="1",
+            carrier="Fedex",
+            status="pending",
         )
         db.add(shipment)
         db.commit()
         db.refresh(shipment)
 
-        print("✅ Seed data inserted successfully.")
+        print("Seed data inserted successfully.")
 
-    except Exception as e:
+    except Exception as exc:
         db.rollback()
-        print("❌ Failed to seed data:", e)
+        print("Failed to seed data:", exc)
     finally:
         db.close()
+
 
 if __name__ == "__main__":
     seed()

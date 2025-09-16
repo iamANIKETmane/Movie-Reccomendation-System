@@ -1,3 +1,18 @@
+"""Data wrangling helpers used by the dashboard import workflow.
+
+Purpose:
+    Normalize uploaded tabular data so it can be validated and ingested by
+    the backend APIs without manual intervention.
+
+Usage:
+    from dashboard_streamlit.utils import data_cleaning
+    normalized = data_cleaning.standardize_column_types(raw_df)
+
+Key Sections:
+    - standardize_column_types: infers consistent numeric/text types.
+    - remove_json_incompatible: drops values Arrow/JSON cannot serialize.
+    - fill_in_missing_columns: ensures schema-mandated fields exist.
+"""
 import pandas as pd
 import math
 from collections import Counter
@@ -155,3 +170,4 @@ def clean_nan_inf(val):
     if isinstance(val, float) and (math.isnan(val) or math.isinf(val)):
         return None
     return val
+

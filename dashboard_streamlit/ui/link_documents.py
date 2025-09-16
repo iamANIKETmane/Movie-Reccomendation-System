@@ -1,3 +1,15 @@
+"""Streamlit page component for the Link Documents workflow.
+
+Purpose:
+    Render the interactive UI that guides users through the Link Documents process.
+
+Usage:
+    from dashboard_streamlit.ui import link_documents
+    link_documents.render()
+
+Key Sections:
+    - render(): constructs the Streamlit layout and triggers supporting services.
+"""
 import streamlit as st
 from dashboard_streamlit.api_client import post_object_via_api 
 
@@ -17,3 +29,9 @@ def render():
             st.success("Link saved successfully.")
         else:
             st.error(f"Failed to save link: {result.get('error')}")
+
+
+
+
+
+

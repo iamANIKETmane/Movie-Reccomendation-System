@@ -1,3 +1,16 @@
+"""FastAPI routes serving Shipments operations.
+
+Purpose:
+    Group HTTP endpoints for managing Shipments data under a shared prefix.
+
+Usage:
+    from app.api.routers import routes_shipments
+    app.include_router(routes_shipments.router)
+
+Key Sections:
+    - router: APIRouter configured with resource-specific paths.
+    - Endpoint handlers: CRUD-style functions backed by import_registry CRUD helpers.
+"""
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 from app.db.session import get_db
@@ -37,3 +50,9 @@ def delete_shipment(shipment_id: uuid.UUID, db: Session = Depends(get_db)):
     if shipment is None:
         raise HTTPException(status_code=404, detail="Shipment not found")
     return shipment
+
+
+
+
+
+

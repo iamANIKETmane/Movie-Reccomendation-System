@@ -1,3 +1,16 @@
+"""FastAPI routes serving Samples operations.
+
+Purpose:
+    Provide list, detail, export, and delete endpoints for sample records.
+
+Usage:
+    from app.api.routers import routes_samples
+    app.include_router(routes_samples.router)
+
+Key Sections:
+    - router: configured with the `/samples` prefix.
+    - list_samples/export_samples: core data access patterns for the UI.
+"""
 # app/api/routes_samples.py
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, Query
@@ -8,7 +21,7 @@ import pandas as pd  # type: ignore
 import io
 import uuid
 from app.import_registry import import_registry
-from app.schemas.samples import Sample
+from app.schemas.samples import Sample, SampleOut
 from app.db.session import get_db
 
 # Initialise router for sample-related endpoints.  Prefixing paths
@@ -19,7 +32,7 @@ router = APIRouter(prefix="/samples", tags=["samples"])
 # later used when serialising ORM objects into a DataFrame for export.
 fields = list(Sample.model_fields.keys())
 
-@router.get("/", response_model=list[Sample])
+@router.get("/", response_model=list[SampleOut])
 def list_samples(
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1),
@@ -37,10 +50,10 @@ def list_samples(
 
     query = db.query(model).offset(skip).limit(limit)
     objs = query.all()
-    return [schema.model_validate(obj) for obj in objs]
+    return [SampleOut.model_validate(obj) for obj in objs]
 
 # GET
-@router.get("/{sample_id}")
+@router.get("/{sample_id}", response_model=SampleOut)
 def read_sample(sample_id: uuid.UUID, db: Session = Depends(get_db)):
     model = import_registry["samples"]["model"]
     schema = import_registry["samples"]["schema"]
@@ -49,7 +62,7 @@ def read_sample(sample_id: uuid.UUID, db: Session = Depends(get_db)):
     if db_sample is None:
         raise HTTPException(status_code=404, detail="Sample not found")
 
-    return schema.model_validate(db_sample)
+    return SampleOut.model_validate(db_sample)
 
 @router.get("/distinct/{table}/{field}")
 def get_distinct_field_values(table: str, field: str, db=Depends(get_db)):
@@ -140,7 +153,7 @@ def export_samples(
     )
 
 #DELETE
-@router.delete("/{sample_id}")
+@router.delete("/{sample_id}", response_model=SampleOut)
 def delete_sample(sample_id: uuid.UUID, db: Session = Depends(get_db)):
     model = import_registry["samples"]["model"]
     schema = import_registry["samples"]["schema"]
@@ -152,7 +165,11 @@ def delete_sample(sample_id: uuid.UUID, db: Session = Depends(get_db)):
     db.delete(obj)
     db.commit()
 
-    return schema.model_validate(obj)
+    return SampleOut.model_validate(obj)
+
+
+
+
 
 
 

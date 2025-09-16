@@ -1,3 +1,19 @@
+"""Discover CRUD/schema/model triples and expose them via a registry.
+
+Purpose:
+    Dynamically wire together schemas, models, and CRUD helpers so routers
+    and background jobs can perform generic operations without hard-coding
+    module names.
+
+Usage:
+    from app.import_registry import import_registry
+    samples_config = import_registry['samples']
+
+Key Sections:
+    - Module discovery: walks app.schemas to infer names and imports.
+    - Missing trackers: record gaps to help diagnose configuration issues.
+    - Registry population: stores model/schema/functions and metadata such as fields.
+"""
 import importlib
 import pkgutil
 from app import schemas, crud, models
@@ -66,7 +82,7 @@ for _, module_name, _ in pkgutil.iter_modules(schemas.__path__, schemas.__name__
         }
             
     except Exception as e:
-        print(f"⚠️ Error loading schema module {module_name}: {e}")
+        print(f"Warning: Error loading schema module {module_name}: {e}")
 
 # Report any missing definitions but do not halt application startup.  The
 # registry will still be populated with the tables that could be resolved.
@@ -90,4 +106,6 @@ logger.info("Import registry loaded with %d table(s).", len(import_registry))
 # Do not raise an exception if some definitions are missing.  This allows
 # partial functionality (e.g., importing known tables) while highlighting
 # configuration issues via the log above.
+
+
 

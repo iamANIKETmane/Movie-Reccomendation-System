@@ -1,16 +1,17 @@
-# app/models/scores.py
+"""SQLAlchemy model capturing scoring attributes for samples."""
 
-from sqlalchemy import Column, String, Integer, Date, Float, Text, ForeignKey, Enum, TIMESTAMP
+from sqlalchemy import Column, Enum, Float, ForeignKey, Integer, String
 from sqlalchemy.dialects.postgresql import UUID
-#from sqlalchemy.orm import declarative_base
+
 from . import Base
-import uuid
+
 
 class Score(Base):
-    __tablename__ = 'scores'
-    #__disable_id__ = True  # Disable inherited 'id' column from Base    
+    """Store prioritization metrics computed for a sample."""
 
-    sample_id = Column(UUID(as_uuid=True), ForeignKey('samples.id'), nullable=False)
+    __tablename__ = "scores"
+
+    sample_id = Column(UUID(as_uuid=True), ForeignKey("samples.id"), nullable=False)
 
     time_to_sample = Column(Integer)
     preciousness = Column(Integer)
@@ -20,7 +21,7 @@ class Score(Base):
     metadata_completeness = Column(Integer)
     downstream_impact = Column(Integer)
     cost_to_run = Column(Integer)
-    recommendation = Column(Enum('Yes', 'No', 'Review', name='recommendation_statuses'))
+    recommendation = Column(Enum("Yes", "No", "Review", name="recommendation_statuses"))
     previous_failures = Column(Integer)
     weighted_score = Column(Float)
 
@@ -28,5 +29,5 @@ class Score(Base):
 
     __mapper_args__ = {
         "polymorphic_on": project_type,
-        "polymorphic_identity": "score"
+        "polymorphic_identity": "score",
     }

@@ -1,3 +1,14 @@
+"""Pydantic schema models for Document payloads.
+
+Purpose:
+    Validate request and response bodies associated with Document resources.
+
+Usage:
+    from app.schemas.documents import Document
+
+Key Sections:
+    - Document: data structure and field validation rules.
+"""
 from pydantic import BaseModel
 from datetime import datetime
 from typing import Optional
@@ -17,6 +28,15 @@ class DocumentRead(DocumentBase):
     id: str
     created_at: Optional[datetime]
 
-    model_config = {
-        "from_attributes": True
-    }
+    #model_config = {
+    #    "from_attributes": True
+    #}
+    class Config:
+        from_attributes = True
+    
+
+
+
+
+
+

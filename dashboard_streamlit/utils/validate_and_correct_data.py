@@ -1,115 +1,146 @@
+"""Validate and tidy imported tabular data before persisting it.
+
+Purpose:
+    Convert user-provided CSV/Excel uploads into clean objects that
+    conform to backend Pydantic schemas, generating UUIDs and
+    highlighting problematic records along the way.
+
+Usage:
+    from dashboard_streamlit.utils.validate_and_correct_data import validate_and_correct_data
+
+    cleaned_df, valid_rows, invalid_rows, id_suggestions, field_suggestions, missing = (
+        validate_and_correct_data('samples', dataframe)
+    )
+
+Key Sections:
+    - validate_and_correct_data: main workflow that manipulates the
+      uploaded DataFrame and reports validation outcomes.
+    - resolve_type: unwraps typing constructs when inspecting schema fields.
+    - get_required_fields: helper to list required fields for highlighting.
+"""
 import uuid
 import pandas as pd
-from typing import Tuple, List, Dict, Any, Optional
-from pydantic import BaseModel, ValidationError, create_model
+from typing import Tuple, List, Dict, Any, Optional, Union, get_args
+from pydantic import ValidationError
 from app.import_registry import import_registry
-from typing import get_args, Union
+from app.utils.uuid_helpers import is_valid_uuid, parse_uuid, stringify_uuid
 
 
-def is_valid_uuid(value) -> bool:
-    try:
-        uuid.UUID(str(value))
-        return True
-    except (ValueError, TypeError):
-        return False
-    
 def validate_and_correct_data(
     table_name: str,
     df: pd.DataFrame,
     auto_generate_uuids: bool = True,
     skip_invalid: bool = False,
-) -> tuple[pd.DataFrame, list[dict], list[dict], list[dict]]:
+) -> Tuple[
+    pd.DataFrame,             # cleaned_df
+    List[dict],               # valid_rows
+    List[dict],               # invalid_rows
+    List[Dict[str, Any]],     # id_reassignment_suggestions
+    List[Dict[str, Any]],     # alternate_field_suggestions
+    List[str],                #missing_fields
+]:
     """
     Validate and optionally correct imported data for a given table.
 
-    Parameters
-    ----------
-    table_name: str
-        Name of the table as registered in `import_registry`.
-    df: pd.DataFrame
-        The DataFrame containing user-imported data.
-    auto_generate_uuids: bool
-        If True, automatically replace invalid UUID values in *_id fields with new UUIDs.
-    skip_invalid: bool
-        If True, drop rows that fail validation after attempted corrections.  If False,
-        invalid rows will be returned in `invalid_rows` for the UI to display.
-
-    Returns
+    Returns:
     -------
     cleaned_df: pd.DataFrame
-        A potentially mutated copy of `df` with invalid UUIDs corrected.
     valid_rows: list[dict]
-        List of dictionaries representing rows that fully pass validation.
     invalid_rows: list[dict]
-        List of dictionaries representing rows that still fail validation after correction.
     id_reassignment_suggestions: list[dict]
-        A list of suggestions for columns ending with `_id` that contained non-UUID data.
-        Each suggestion contains the field name, an example invalid value, and a list of
-        candidate *_name columns that could hold this data instead.
-
-    Notes
-    -----
-    This function uses Pydantic validation via the registered schema class
-    to validate each row.  For fields ending with `_id` that contain
-    non-UUID values, a new UUID will be generated if `auto_generate_uuids`
-    is True.  Suggestions for reassigning non-UUID data to corresponding
-    name columns are collected and returned for UI handling.
+    alternate_field_suggestions: list[dict]
     """
     schema_class = import_registry[table_name]["schema"]
 
     cleaned_df = df.copy()
-    valid_rows: list[dict] = []
-    invalid_rows: list[dict] = []
-    id_field_reassignment_suggestions: list[dict] = []
+    valid_rows: List[dict] = []
+    invalid_rows: List[dict] = []
+    id_field_reassignment_suggestions: List[Dict[str, Any]] = []
+    alternate_field_suggestions: List[Dict[str, Any]] = []
 
-    # Identify columns ending with '_id' present in the dataframe
+    required_fields = get_required_fields(schema_class)
+    missing_fields = [f for f in required_fields if f not in cleaned_df.columns]
+
+    for missing in missing_fields:
+        suggested = [
+            col for col in cleaned_df.columns if missing.lower() in col.lower()
+        ]
+        alternate_field_suggestions.append({
+            "missing_field": missing,
+            "suggested_alternates": suggested
+        })
+        # Add the column with None so we can still try validation (or override later)
+        if missing not in cleaned_df.columns:
+            cleaned_df[missing] = None
+
     id_columns = [col for col in cleaned_df.columns if col.lower().endswith("_id")]
 
     for col in id_columns:
-        # Skip if column is entirely null/empty
         if cleaned_df[col].dropna().empty:
             continue
-        # Check if any non-null values are not valid UUIDs
         first_invalid_example: Optional[str] = None
         for val in cleaned_df[col].dropna():
             if not is_valid_uuid(val):
                 first_invalid_example = str(val)
                 break
         if first_invalid_example is not None:
-            # Suggest name fields that may correspond to this id field
             base = col[:-3].lower()
-            suggested_name_fields = [c for c in cleaned_df.columns if base in c.lower() and "name" in c.lower()]
-            id_field_reassignment_suggestions.append(
-                {
-                    "field_name": col,
-                    "example_value": first_invalid_example,
-                    "row_index": 0,
-                    "suggested_name_fields": suggested_name_fields,
-                }
-            )
-            if auto_generate_uuids:
-                # Replace all invalid values in this column with new UUID strings
-                cleaned_df[col] = cleaned_df[col].apply(
-                    lambda x: str(uuid.uuid4()) if (pd.notnull(x) and not is_valid_uuid(x)) else x
-                )
+            suggested_name_fields = [
+                c for c in cleaned_df.columns if base in c.lower() and "name" in c.lower()
+            ]
+            id_field_reassignment_suggestions.append({
+                "field_name": col,
+                "example_value": first_invalid_example,
+                "row_index": cleaned_df[cleaned_df[col] == val].index[0],
+                "suggested_name_fields": suggested_name_fields,
+            })
 
-    # Validate each row using the Pydantic schema.  Collect valid and invalid rows.
     for idx, record in cleaned_df.iterrows():
         record_dict = record.to_dict()
-        try:
-            # This will raise if any field fails validation (e.g., wrong type)
-            schema_class(**record_dict)
-            valid_rows.append(record_dict)
-        except ValidationError:
-            if skip_invalid:
-                continue
-            invalid_rows.append(record_dict)
 
-    return cleaned_df, valid_rows, invalid_rows, id_field_reassignment_suggestions
+        # Debug output for developers inspecting row-by-row validation
+        print(f"\nValidating row {idx}:")
+        for k, v in record_dict.items():
+            print(f"    {k}: {v} ({type(v).__name__})")
+
+        for col in id_columns:
+            val = record_dict.get(col, None)
+            if auto_generate_uuids and (val is None or not is_valid_uuid(val)):
+                new_uuid = uuid.uuid4()
+                print(f"[AUTO UUID PATCH] Replacing '{col}' value: {val} -> {new_uuid}")
+                record_dict[col] = new_uuid
+            else:
+                record_dict[col] = parse_uuid(val)
+
+        try:
+            validated = schema_class(**record_dict)
+            output_dict = validated.dict()
+            for col in id_columns:
+                output_dict[col] = stringify_uuid(output_dict.get(col))
+            valid_rows.append(output_dict)
+            for k in cleaned_df.columns:
+                cleaned_df.at[idx, k] = output_dict.get(k, None)
+        except ValidationError as ve:
+            print(f"ValidationError on row {idx}: {ve}")
+            if not skip_invalid:
+                invalid_rows.append(record_dict)
+        except Exception as e:
+            print(f"Unexpected error on row {idx}: {type(e).__name__} -> {e}")
+            raise
+
+    return cleaned_df, valid_rows, invalid_rows, id_field_reassignment_suggestions, alternate_field_suggestions, missing_fields
+
+
 
 def resolve_type(typ):
-    """Unpack Optional[...] or Union[..., None] types."""
     if hasattr(typ, '__origin__') and typ.__origin__ is Union:
         args = [arg for arg in get_args(typ) if arg is not type(None)]
-        return args[0] if args else str  # Default to str if NoneType only
+        return args[0] if args else str
     return typ
+
+def get_required_fields(schema_class):
+    return [
+        name for name, model_field in schema_class.model_fields.items()
+        if model_field.is_required()
+    ]
+

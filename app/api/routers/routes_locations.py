@@ -1,3 +1,16 @@
+"""FastAPI routes serving Locations operations.
+
+Purpose:
+    Group HTTP endpoints for managing Locations data under a shared prefix.
+
+Usage:
+    from app.api.routers import routes_locations
+    app.include_router(routes_locations.router)
+
+Key Sections:
+    - router: APIRouter configured with resource-specific paths.
+    - Endpoint handlers: CRUD-style functions backed by import_registry CRUD helpers.
+"""
 # app/api/routes_locations.py
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -31,3 +44,9 @@ def delete_location(location_id: uuid.UUID, db: Session = Depends(get_db)):
     if not location:
         raise HTTPException(status_code=404, detail="Location not found")
     return location
+
+
+
+
+
+

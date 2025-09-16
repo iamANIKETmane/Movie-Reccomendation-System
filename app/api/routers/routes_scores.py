@@ -1,3 +1,16 @@
+"""FastAPI routes serving Scores operations.
+
+Purpose:
+    Group HTTP endpoints for managing Scores data under a shared prefix.
+
+Usage:
+    from app.api.routers import routes_scores
+    app.include_router(routes_scores.router)
+
+Key Sections:
+    - router: APIRouter configured with resource-specific paths.
+    - Endpoint handlers: CRUD-style functions backed by import_registry CRUD helpers.
+"""
 # app/api/routes_scores.py
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -7,7 +20,7 @@ from app.db.session import get_db
 from typing import List
 import uuid
 
-# 👇 Direct schema imports from split files
+#  Direct schema imports from split files
 from app.schemas.scores import Score, ScoreCreate
 from app.crud import get_score, create_score, delete_score # 
 
@@ -34,3 +47,9 @@ def delete_location(score_id: uuid.UUID, db: Session = Depends(get_db)):
     if not location:
         raise HTTPException(status_code=404, detail="Score not found")
     return location
+
+
+
+
+
+

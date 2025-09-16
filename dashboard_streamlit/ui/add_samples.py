@@ -1,3 +1,15 @@
+"""Streamlit page component for the Add Samples workflow.
+
+Purpose:
+    Render the interactive UI that guides users through the Add Samples process.
+
+Usage:
+    from dashboard_streamlit.ui import add_samples
+    add_samples.render()
+
+Key Sections:
+    - render(): constructs the Streamlit layout and triggers supporting services.
+"""
 import streamlit as st
 import pandas as pd
 from st_aggrid import AgGrid, GridOptionsBuilder
@@ -91,7 +103,7 @@ def blank_row(schema_fields, uuid_fields):
     }
 
 def render():
-    st.header("📝 Manually Add Samples")
+    st.header("Manually Add Samples")
 
     # Load schema info
     schema_class, schema_fields, uuid_fields = get_sample_schema()
@@ -108,7 +120,7 @@ def render():
     st.session_state.manual_entry_data = edited_rows
 
     # Add Row button logic
-    if st.button("➕ Add Row"):
+    if st.button("Add Row Add Row"):
         last_row_idx = len(edited_rows) - 1
         last_row_data = edited_rows[last_row_idx]
 
@@ -118,14 +130,14 @@ def render():
             st.session_state.manual_entry_data.append(blank_row(schema_fields, uuid_fields))
         except ValidationError as e:
             st.session_state.manual_entry_errors[last_row_idx] = str(e)
-            st.warning(f"⚠️ Row {last_row_idx + 1} is invalid. Fix errors before adding a new row.")
+            st.warning(f"Warning: Row {last_row_idx + 1} is invalid. Fix errors before adding a new row.")
 
     # Show errors below table
     for idx, err in st.session_state.manual_entry_errors.items():
         st.error(f"Row {idx + 1}: {err}")
 
     # Submit logic
-    if st.button("✅ Submit Valid Rows"):
+    if st.button("Submit Valid Rows"):
         valid_rows: list[dict] = []
         # Reset any previous validation errors
         st.session_state.manual_entry_errors = {}
@@ -145,12 +157,21 @@ def render():
             # surfaced to the user.
             api_result = import_table_via_api(TABLE, valid_rows)
             if api_result.get("success"):
-                st.success(f"✅ Submitted {len(valid_rows)} valid row(s).")
+                st.success(f"Submitted {len(valid_rows)} valid row(s).")
                 # Reset the form to a single blank row
                 st.session_state.manual_entry_data = [blank_row(schema_fields, uuid_fields)]
             else:
-                st.error(f"❌ Failed to submit rows: {api_result.get('error')}")
+                st.error(f"Error: Failed to submit rows: {api_result.get('error')}")
         else:
-            st.error("❌ No valid rows to submit.")
+            st.error("Error: No valid rows to submit.")
+
+
+
+
+
+
+
+
+
 
 

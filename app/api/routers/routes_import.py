@@ -1,9 +1,23 @@
+"""FastAPI routes serving Import operations.
+
+Purpose:
+    Group HTTP endpoints for managing Import data under a shared prefix.
+
+Usage:
+    from app.api.routers import routes_import
+    app.include_router(routes_import.router)
+
+Key Sections:
+    - router: APIRouter configured with resource-specific paths.
+    - Endpoint handlers: CRUD-style functions backed by import_registry CRUD helpers.
+"""
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List, Type
 from pydantic import BaseModel, ValidationError
 from app.db.session import get_db
-from app.import_registry import import_registry  # ✅ Import your dynamic registry
+from app.import_registry import import_registry  #  Import your dynamic registry
+from sqlalchemy.exc import SQLAlchemyError
 
 router = APIRouter()
 
@@ -40,6 +54,19 @@ def import_table(table_name: str, data: List[dict], db: Session = Depends(get_db
                 "error": str(e)
             })
 
+    #commit changes
+    try:
+        db.commit()
+    except SQLAlchemyError as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")    
+    
     return {"results": results}
+
+
+
+
+
+
 
 

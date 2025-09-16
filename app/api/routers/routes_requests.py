@@ -1,3 +1,16 @@
+"""FastAPI routes serving Requests operations.
+
+Purpose:
+    Group HTTP endpoints for managing Requests data under a shared prefix.
+
+Usage:
+    from app.api.routers import routes_requests
+    app.include_router(routes_requests.router)
+
+Key Sections:
+    - router: APIRouter configured with resource-specific paths.
+    - Endpoint handlers: CRUD-style functions backed by import_registry CRUD helpers.
+"""
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.db.session import get_db
@@ -16,3 +29,9 @@ def create_sample_request(req: RequestCreate, db: Session = Depends(get_db)):
         return {"status": "success", "id": new_req.id}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+
+
+
+

@@ -1,3 +1,16 @@
+"""FastAPI routes serving SSO authentication operations.
+
+Purpose:
+    Exchange authorization codes and tokens with the enterprise identity provider.
+
+Usage:
+    from app.api.routers import routes_auth_sso
+    app.include_router(routes_auth_sso.router)
+
+Key Sections:
+    - router: exposes login redirect and callback endpoints.
+    - Helpers: delegate token verification to the auth.sso module.
+"""
 from fastapi import APIRouter, Request, Depends
 from starlette.responses import RedirectResponse
 from sqlalchemy.orm import Session
@@ -25,10 +38,10 @@ def get_db():
         db.close()
 
 @router.get("/login")
-#async def login(request: Request):
-#    redirect_uri = request.url_for("auth_callback")
-#    return await oauth.enterprise_sso.authorize_redirect(request, redirect_uri)
-#TODO: remove this fake login route
+async def login(request: Request):
+    redirect_uri = request.url_for("auth_callback")
+    return await oauth.enterprise_sso.authorize_redirect(request, redirect_uri)
+
 async def fake_login_redirect():
     # Hardcoded fake user for testing
     token = create_login_token(
@@ -69,3 +82,11 @@ def create_login_token(user_email: str, name: str, role: str):
         "exp": datetime.utcnow() + timedelta(hours=2)
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+
+
+
+
+
+
+
+

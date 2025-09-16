@@ -1,8 +1,28 @@
+"""Centralized project configuration loaded from environment variables.
+
+Purpose:
+    Offer a single source of truth for secrets, database URIs, and external
+    service endpoints used by both the FastAPI backend and Streamlit frontend.
+
+Usage:
+    from app.settings import settings
+    db_url = settings.SQLALCHEMY_DATABASE_URI
+
+Key Sections:
+    - load_dotenv(): reads .env files for local development convenience.
+    - Settings: groups related configuration fields by subsystem.
+"""
+
 import os
+
 from dotenv import load_dotenv
 
 load_dotenv()
+
+
 class Settings:
+    """Lightweight settings container with domain-specific configuration groups."""
+
     # --- Security ---
     SECRET_KEY = os.getenv("SECRET_KEY", "super-secret")
     ALGORITHM = os.getenv("ALGORITHM", "HS256")
@@ -22,7 +42,7 @@ class Settings:
         f"postgresql://{POSTGRES_USER}:{POSTGRES_PASSWORD}"
         f"@{POSTGRES_HOST}:{POSTGRES_PORT}/{POSTGRES_DB}"
     )
-    #
+
     # --- Streamlit / App URLs ---
     API_BASE = os.getenv("API_BASE", "http://127.0.0.1:8000")
     FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:8501")
@@ -64,5 +84,5 @@ class Settings:
     DEBUG = os.getenv("DEBUG", "true").lower() == "true"
     DEV_MODE = os.getenv("DEV_MODE", "true").lower() == "true"
 
+
 settings = Settings()
-breakpoint()

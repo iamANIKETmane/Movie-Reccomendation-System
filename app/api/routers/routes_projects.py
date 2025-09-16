@@ -1,10 +1,23 @@
+"""FastAPI routes serving Projects operations.
+
+Purpose:
+    Group HTTP endpoints for managing Projects data under a shared prefix.
+
+Usage:
+    from app.api.routers import routes_projects
+    app.include_router(routes_projects.router)
+
+Key Sections:
+    - router: APIRouter configured with resource-specific paths.
+    - Endpoint handlers: CRUD-style functions backed by import_registry CRUD helpers.
+"""
 # -----------------------------
 # app/api/routes_projects.py
 # -----------------------------
 # PROJECT ROUTE USAGE:
 # To manage projects:
-#   GET /projects/ — list all projects
-#   POST /projects/ — create a new project
+#   GET /projects/ - list all projects
+#   POST /projects/ - create a new project
 #
 # Example POST body:
 #   {
@@ -29,3 +42,9 @@ def list_projects(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)
 def create_project(project:ProjectCreate, db: Session = Depends(get_db)):
     db_project = crud.create_project(db, project)
     return db_project
+
+
+
+
+
+

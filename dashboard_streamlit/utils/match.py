@@ -1,3 +1,17 @@
+"""Fuzzy column mapping helpers for the Streamlit import workflow.
+
+Purpose:
+    Suggest best-fit database column names for user supplied headers when
+    importing spreadsheets through the dashboard.
+
+Usage:
+    from dashboard_streamlit.utils.match import fuzzy_match_columns
+
+    mapping = fuzzy_match_columns(user_headers, db_headers)
+
+Key Sections:
+    - fuzzy_match_columns: wraps difflib to return matched and unmatched sets.
+"""
 import difflib
 from typing import List, Dict, Tuple
 
@@ -29,3 +43,4 @@ def fuzzy_match_columns(
         "matched": matched,
         "unmatched": unmatched
     }
+

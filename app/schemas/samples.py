@@ -1,16 +1,27 @@
+"""Pydantic schema models for Sample payloads.
+
+Purpose:
+    Validate request and response bodies associated with Sample resources.
+
+Usage:
+    from app.schemas.samples import Sample
+
+Key Sections:
+    - Sample: data structure and field validation rules.
+"""
 # -----------------------------
 # app/samples.py
 # -----------------------------
 from pydantic import BaseModel, Field
 from typing import Optional
-from uuid import UUID
+from uuid import UUID,uuid4
 from typing import Optional
-from datetime import date
+from datetime import datetime
 
 class SampleBase(BaseModel):
     #sample info
     sample_name: str
-    sample_id: UUID = Field(default_factory=UUID)
+    sample_id: UUID = Field(default_factory=uuid4)
     sample_type: str
     study: Optional[str] = None
     study_id: Optional[str] = None
@@ -35,8 +46,8 @@ class SampleBase(BaseModel):
     project_name: str
    
     #shipping info, to be inhereted from Shippinh model
-    received_date: Optional[date] = None
-    created_at: Optional[date] = None
+    received_date: Optional[datetime] = None
+    created_at: Optional[datetime] = None
 
     #location info, to be inhereted from location model
     location_id: Optional[UUID] = None
@@ -45,9 +56,23 @@ class SampleBase(BaseModel):
 class SampleCreate(SampleBase):
     pass
 
+class SampleOut(SampleBase):
+    id: UUID
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
 class Sample(SampleBase):
     id: UUID
     sample_id: UUID
 
     class Config:
         from_attributes = True
+
+
+
+
+
+

@@ -1,3 +1,15 @@
+"""Streamlit page component for the Request Samples workflow.
+
+Purpose:
+    Render the interactive UI that guides users through the Request Samples process.
+
+Usage:
+    from dashboard_streamlit.ui import request_samples
+    request_samples.render()
+
+Key Sections:
+    - render(): constructs the Streamlit layout and triggers supporting services.
+"""
 import streamlit as st
 from sqlalchemy import text
 from app.db.session import SessionLocal
@@ -35,3 +47,9 @@ def render():
 
         if result:
             st.success("Sample request submitted.")
+
+
+
+
+
+

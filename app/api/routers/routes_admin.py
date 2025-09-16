@@ -1,31 +1,32 @@
-# -----------------------------
-# app/api/routes_admin.py
-# -----------------------------
-# ADMIN ROUTE USAGE:
-# Use this endpoint to check if the database is reachable:
-#   GET /admin/db-status
-#
-# Returns:
-#   {"status": "ok", "message": "Database connection successful"}
-#
-# In case of failure:
-#   HTTP 500 with error detail
-from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy.orm import Session
-from app.db.session import get_db
+"""Administrative health-check endpoints for operations staff.
+
+Purpose:
+    Expose a lightweight status probe that verifies database connectivity.
+
+Usage:
+    GET /admin/db-status -> {"status": "ok", "message": "Database connection successful"}
+
+Key Sections:
+    - db_status: executes a trivial SELECT to confirm the DB is reachable.
+"""
+
 import logging
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app.db.session import get_db
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
+
 @router.get("/db-status")
-# Requires authentication in real deployment
-# Can be wrapped with Depends(get_current_admin_user) in production
-def db_status(db: Session = Depends(get_db)):
+def db_status(db: Session = Depends(get_db)) -> dict:
+    """Return success when the database connection responds to SELECT 1."""
     try:
-        # Simple query to verify DB connection
         db.execute("SELECT 1")
         logging.info("DB connection successful from admin route")
         return {"status": "ok", "message": "Database connection successful"}
-    except Exception as e:
-        logging.error(f"DB connection failed: {str(e)}")
+    except Exception as exc:
+        logging.error("DB connection failed: %s", exc)
         raise HTTPException(status_code=500, detail="Database connection failed")

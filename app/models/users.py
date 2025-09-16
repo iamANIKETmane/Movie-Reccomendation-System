@@ -1,27 +1,30 @@
-# app/models/user.py
+"""SQLAlchemy model for authenticated users."""
 
-from sqlalchemy import Column, String,Boolean, Enum
-from sqlalchemy.dialects.postgresql import UUID
-#from sqlalchemy.orm import declarative_base
-from . import Base
 import uuid
 
+from sqlalchemy import Boolean, Column, Enum, String
+from sqlalchemy.dialects.postgresql import UUID
+
+from . import Base
+
+
 class User(Base):
-    __tablename__ = 'users'
+    """Store application user profiles and SSO metadata."""
+
+    __tablename__ = "users"
 
     user_id = Column(UUID(as_uuid=True), default=uuid.uuid4, unique=True, index=True)
     name = Column(String, nullable=False)
     email = Column(String, unique=True, nullable=False)
-    role = Column(Enum('Admin', 'Researcher', 'Viewer', name='user_roles'))
+    role = Column(Enum("Admin", "Researcher", "Viewer", name="user_roles"))
 
-    # New fields for enterprise login
-    sso_provider = Column(String, nullable=True)   # e.g. "okta", "azure"
-    sso_subject = Column(String, nullable=True)    # subject identifier from the IdP
+    sso_provider = Column(String, nullable=True)
+    sso_subject = Column(String, nullable=True)
     is_active = Column(Boolean, default=True)
 
     project_type = Column(String)
 
     __mapper_args__ = {
         "polymorphic_on": project_type,
-        "polymorphic_identity": "user"
+        "polymorphic_identity": "user",
     }

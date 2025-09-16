@@ -1,3 +1,14 @@
+"""Pydantic schema models for Score payloads.
+
+Purpose:
+    Validate request and response bodies associated with Score resources.
+
+Usage:
+    from app.schemas.scores import Score
+
+Key Sections:
+    - Score: data structure and field validation rules.
+"""
 from pydantic import BaseModel
 from uuid import UUID
 from typing import Optional
@@ -25,3 +36,9 @@ class Score(ScoreBase):
     id: UUID
     class Config:
         from_attributes = True
+
+
+
+
+
+

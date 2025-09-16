@@ -1,3 +1,18 @@
+"""Load CSV/XLSX inputs from uploads or URLs for the Streamlit UI.
+
+Purpose:
+    Abstract away encoding challenges and multiple delivery mechanisms when
+    users provide data files to the dashboard.
+
+Usage:
+    from dashboard_streamlit.services.file_loader import load_file
+    df = load_file(uploaded_file)
+
+Key Sections:
+    - is_url: quick filter distinguishing URLs from in-memory files.
+    - try_read_csv: guesses encodings and parses CSV files resiliently.
+    - load_file: orchestrates type detection and dispatch to pandas readers.
+"""
 from io import BytesIO, IOBase
 import pandas as pd
 import chardet
@@ -54,4 +69,5 @@ def load_file(source: Union[str, IOBase]) -> pd.DataFrame:
 
     else:
         raise ValueError("Unsupported file source. Must be upload or URL.")
+
 

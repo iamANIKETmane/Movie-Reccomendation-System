@@ -1,3 +1,14 @@
+"""Pydantic schema models for Shipment payloads.
+
+Purpose:
+    Validate request and response bodies associated with Shipment resources.
+
+Usage:
+    from app.schemas.shipments import Shipment
+
+Key Sections:
+    - Shipment: data structure and field validation rules.
+"""
 from pydantic import BaseModel
 from uuid import UUID
 from typing import Optional
@@ -25,3 +36,9 @@ class Shipment(ShipmentBase):
     id: UUID
     class Config:
         from_attributes = True
+
+
+
+
+
+
