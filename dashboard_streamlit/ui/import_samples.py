@@ -10,6 +10,8 @@ Usage:
 Key Sections:
     - render(): constructs the Streamlit layout and triggers supporting services.
 """
+from collections import Counter
+
 import streamlit as st
 import pandas as pd
 import numpy as npd
@@ -27,7 +29,8 @@ from dashboard_streamlit.utils.data_cleaning import (
     review_matches,         
     apply_final_column_mapping,
     clean_and_prepare_for_preview,
-    fill_in_missing_columns
+    fill_in_missing_columns,
+    ensure_schema_types
 )
 
 def process_sample_import(user_df: pd.DataFrame):
@@ -43,42 +46,77 @@ def process_sample_import(user_df: pd.DataFrame):
     target_columns = target_df.columns.tolist()
     corrected, unmatched = match_columns(user_df, target_columns)
 
-    st.subheader("Review Matched Columns")
-    user_choices = {}
-    for orig, match in corrected.items():
-        with st.expander(f"`{orig}` -> `{match}`", expanded=True):
-            choice = st.radio(
-                f"Accept this match for `{orig}`?",
-                ["", "Accept", "Reject"],
-                key=f"fuzzy_{orig}"
-            )
-            user_choices[orig] = choice
+    auto_matches = {
+        upload_col: target_col
+        for upload_col, target_col in corrected.items()
+        if upload_col.lower() == target_col.lower()
+    }
+    fuzzy_matches = {
+        upload_col: target_col
+        for upload_col, target_col in corrected.items()
+        if upload_col.lower() != target_col.lower()
+    }
 
-    final_matches, still_unmatched = review_matches(corrected, st.session_state)
+    final_matches = dict(auto_matches)
+    pending_columns = list(unmatched)
 
-    st.subheader("Error: Unmatched Columns")
+    if auto_matches:
+        st.success(
+            "Exact column matches detected and accepted automatically: "
+            f"{', '.join(sorted(auto_matches.values()))}."
+        )
+
+    if fuzzy_matches:
+        st.subheader("Review Suggested Column Matches")
+        for orig, match in fuzzy_matches.items():
+            with st.expander(f"`{orig}` -> `{match}`", expanded=True):
+                st.radio(
+                    f"Accept this match for `{orig}`?",
+                    ["", "Accept", "Reject"],
+                    key=f"fuzzy_{orig}"
+                )
+
+        reviewed_matches, rejected = review_matches(fuzzy_matches, st.session_state)
+        final_matches.update(reviewed_matches)
+        pending_columns.extend(rejected)
+
+    pending_columns = list(dict.fromkeys(pending_columns))
+
     manual_matches = {}
     skipped = []
-    for col in still_unmatched:
-        choice = st.selectbox(
-            f"Map uploaded column '{col}' to:",
-            options=[""] + ["Skip this column"] + target_columns,
-            key=f"map_{col}"
-        )
-        if choice == "Skip this column":
-            st.info(f"'{col}' will be excluded from import.")
-            skipped.append(col)
-        elif choice:
-            manual_matches[col] = choice
-        else:
-            st.warning(f"Please resolve column '{col}' to continue.")
-            st.stop()
+
+    if pending_columns:
+        st.subheader("Resolve Unmatched Columns")
+        for col in pending_columns:
+            choice = st.selectbox(
+                f"Map uploaded column '{col}' to:",
+                options=[""] + ["Skip this column"] + target_columns,
+                key=f"map_{col}"
+            )
+            if choice == "Skip this column":
+                st.info(f"'{col}' will be excluded from import.")
+                skipped.append(col)
+            elif choice:
+                manual_matches[col] = choice
+            else:
+                st.warning(f"Please resolve column '{col}' to continue.")
+                st.stop()
 
     final_matches.update(manual_matches)
+
+    duplicate_targets = [col for col, count in Counter(final_matches.values()).items() if count > 1]
+    if duplicate_targets:
+        st.info(
+            "Multiple uploaded columns map to the same field. Their values will be "
+            "merged into the canonical column(s): "
+            f"{', '.join(sorted(duplicate_targets))}."
+        )
+
     if not final_matches:
-        st.error("No valid column mappings confirmeded. Aborting import.")
+        st.error("No valid column mappings confirmed. Aborting import.")
         st.stop()
     user_df = apply_final_column_mapping(user_df, final_matches)
+    user_df = ensure_schema_types(user_df, schema_class)
 
     # Validate
     cleaned_df, valid_rows, invalid_rows, id_field_reassignment_suggestions, alternate_field_suggestions, missing_fields = validate_and_correct_data(

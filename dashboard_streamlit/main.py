@@ -5,13 +5,26 @@ Purpose:
     render the primary workflows: viewing, importing, linking, and requesting samples.
 
 Usage:
-    streamlit run dashboard_streamlit/streamlit_app.py
-    (This module is imported by the Streamlit app wrapper.)
+    streamlit run dashboard_streamlit/main.py
 
 Key Sections:
     - check_login_token: ensures session_state contains the logged-in user.
     - Tab layout: registers each workflow module under a Streamlit tab.
 """
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+# When executed as a script (``python dashboard_streamlit/main.py`` or via the
+# Streamlit CLI), Python sets ``sys.path[0]`` to the package directory instead of
+# the project root.  Ensure the repository root is on sys.path so absolute imports
+# like ``dashboard_streamlit.auth`` resolve in those contexts.
+if __package__ in {None, ""}:
+    project_root = Path(__file__).resolve().parents[1]
+    if str(project_root) not in sys.path:
+        sys.path.insert(0, str(project_root))
 
 import streamlit as st
 

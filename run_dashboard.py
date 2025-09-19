@@ -1,22 +1,118 @@
-"""Helper script for launching the Streamlit dashboard locally.
+"""Helper script for launching the Streamlit dashboard alongside the API.
 
 Purpose:
-    Provide a single entry point for running the Streamlit interface without
-    needing to remember the nested module path.
+    Provide a single entry point for running the Streamlit interface and
+    ensure the FastAPI backend is up when local developers open the UI.
 
 Usage:
     python run_dashboard.py
-    Requires the `streamlit` CLI to be available on PATH and the project
-    dependencies installed.
+    Requires the `streamlit` CLI and `uvicorn` to be available (typically via
+    the project's virtual environment).
 
 Key Sections:
-    - app_path resolution: builds the filesystem path to streamlit_app.py.
-    - subprocess.run: delegates to `streamlit run` to start the UI server.
+    - ensure_api_running(): checks the configured API_BASE and spawns uvicorn
+      when no server is listening yet.
+    - launch_streamlit(): delegates to ``streamlit run`` for the UI.
 """
+
+from __future__ import annotations
 
 import os
 import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Optional
+from urllib.parse import urlparse
 
-# Point to the actual Streamlit app path within the repository layout.
-app_path = os.path.join("dashboard_streamlit", "streamlit_app.py")
-subprocess.run(["streamlit", "run", app_path], check=False)
+import requests
+
+
+API_BASE = os.getenv("API_BASE", "http://127.0.0.1:8000")
+STREAMLIT_ENTRYPOINT = Path("dashboard_streamlit") / "main.py"
+
+
+def _normalize_base_url(base_url: str) -> str:
+    return base_url.rstrip("/") or base_url
+
+
+def is_api_running(base_url: str, timeout: float = 1.0) -> bool:
+    """Return True when an HTTP request reaches the FastAPI server."""
+
+    try:
+        response = requests.get(_normalize_base_url(base_url), timeout=timeout)
+        return response.status_code < 500
+    except requests.RequestException:
+        return False
+
+
+def start_api_subprocess(host: str, port: int) -> subprocess.Popen:
+    """Launch the FastAPI app with uvicorn in a background process."""
+
+    uvicorn_cmd = [
+        sys.executable,
+        "-m",
+        "uvicorn",
+        "app.main:app",
+        "--host",
+        host,
+        "--port",
+        str(port),
+        "--reload",
+    ]
+
+    return subprocess.Popen(uvicorn_cmd)
+
+
+def ensure_api_running(base_url: str) -> Optional[subprocess.Popen]:
+    """Start the API server if nothing is listening at ``base_url``."""
+
+    if is_api_running(base_url):
+        print(f"FastAPI already responding at {base_url}")
+        return None
+
+    parsed = urlparse(base_url)
+    host = parsed.hostname or "127.0.0.1"
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+
+    print(f"Starting FastAPI with uvicorn on {host}:{port}...")
+    process = start_api_subprocess(host, port)
+
+    deadline = time.time() + 30
+    while time.time() < deadline:
+        if is_api_running(base_url):
+            print("FastAPI is up.")
+            return process
+        if process.poll() is not None:
+            raise RuntimeError("uvicorn process exited unexpectedly")
+        time.sleep(1)
+
+    raise TimeoutError("Timed out waiting for FastAPI to start")
+
+
+def launch_streamlit(app_path: Path) -> None:
+    """Invoke the Streamlit CLI for the dashboard entrypoint."""
+
+    if not app_path.exists():
+        raise FileNotFoundError(f"Streamlit entrypoint not found: {app_path}")
+
+    subprocess.run(["streamlit", "run", str(app_path)], check=False)
+
+
+def main() -> None:
+    api_process: Optional[subprocess.Popen] = None
+    try:
+        api_process = ensure_api_running(API_BASE)
+        launch_streamlit(STREAMLIT_ENTRYPOINT)
+    finally:
+        if api_process and api_process.poll() is None:
+            print("Stopping FastAPI server...")
+            api_process.terminate()
+            try:
+                api_process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                api_process.kill()
+
+
+if __name__ == "__main__":
+    main()
