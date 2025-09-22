@@ -120,7 +120,6 @@ def parse_args() -> argparse.Namespace:
         "--autostart-api",
         dest="autostart_api",
         action="store_true",
-        default=default_autostart,
         help="Automatically start a uvicorn process when the API is unreachable.",
     )
     parser.add_argument(
@@ -134,6 +133,8 @@ def parse_args() -> argparse.Namespace:
         nargs=argparse.REMAINDER,
         help="Additional arguments passed through to `streamlit run`.",
     )
+    parser.set_defaults(autostart_api=default_autostart)
+
     return parser.parse_args()
 
 
@@ -150,6 +151,7 @@ def main() -> None:
                 print(
                     "FastAPI not reachable. Start it separately or rerun with --autostart-api."
                 )
+                return
 
         launch_streamlit(STREAMLIT_ENTRYPOINT, args.streamlit_args)
     finally:
