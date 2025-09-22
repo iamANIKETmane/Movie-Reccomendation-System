@@ -36,7 +36,7 @@ class Sample(Base):
     received_date = Column(Date)
     notes = Column(Text)
     temperature = Column(Float, nullable=True)
-    location_id = Column(UUID(as_uuid=True), ForeignKey("locations.id"))
+    location_id = Column(UUID(as_uuid=True), ForeignKey("locations.location_id"))
     location = Column(String, nullable=True)
     created_at = Column(TIMESTAMP)
 

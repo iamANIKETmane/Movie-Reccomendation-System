@@ -68,7 +68,7 @@ def seed() -> None:
             sample_name="Sample A1",
             status="stored",
             sample_type="tissue",
-            project_id=project.id,
+            project_id=project.project_id,
             project_name=project.project_name,
             study="Baseline Study",
             study_id="STUDY-001",
@@ -87,7 +87,7 @@ def seed() -> None:
             benchling_id="BNCH-001",
             received_date=datetime.utcnow().date(),
             notes="Initial test sample",
-            location_id=location.id,
+            location_id=location.location_id,
             location="Freezer A - Shelf 1",
         )
         db.add(sample)
@@ -96,7 +96,7 @@ def seed() -> None:
 
         # Attach evaluation data so UI elements showing scores have content.
         score = Score(
-            sample_id=sample.id,
+            sample_id=sample.sample_id,
             time_to_sample=0,
             preciousness=0,
             priority_level=0,
@@ -115,9 +115,9 @@ def seed() -> None:
 
         # Seed a shipment to exercise logistics views and exports.
         shipment = Shipment(
-            from_location=location.id,
-            to_location=location.id,
-            sample_id=sample.id,
+            from_location=location.location_id,
+            to_location=location.location_id,
+            sample_id=sample.sample_id,
             ship_date=date.today(),
             arrival_date=date.today(),
             tracking_number="1",

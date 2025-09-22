@@ -8,6 +8,8 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from uuid import uuid4
+
 from . import models, schemas
 
 
@@ -67,9 +69,39 @@ request_repo = Repository(models.requests.Request)
 # Sample CRUD API -----------------------------------------------------------
 
 def create_sample(db: Session, sample: schemas.samples.SampleCreate):
-    if sample.project_id and sample.project_name:
-        _ensure_project_exists(db, sample.project_id, sample.project_name)
-    return sample_repo.create(db, sample)
+    payload = sample.model_dump()
+
+    project_id = payload.get("project_id")
+    project_name = payload.get("project_name")
+    if project_name:
+        payload["project_id"] = _ensure_project_exists(
+            db, project_id=project_id, project_name=project_name
+        )
+
+    location_id = payload.get("location_id")
+    location_name = payload.get("location")
+    if location_id or location_name:
+        payload["location_id"] = _ensure_location_exists(
+            db,
+            location_id=location_id,
+            location_name=location_name,
+        )
+
+    sample_id = payload.get("sample_id")
+    if sample_id:
+        existing_sample = sample_repo.get(db, sample_id)
+        if existing_sample:
+            update_payload = payload.copy()
+            update_payload.pop("id", None)
+
+            for field, value in update_payload.items():
+                setattr(existing_sample, field, value)
+
+            db.commit()
+            db.refresh(existing_sample)
+            return existing_sample
+
+    return sample_repo.create(db, payload)
 
 
 def get_sample(db: Session, sample_id: UUID):
@@ -120,37 +152,81 @@ def delete_project(db: Session, project_id: UUID):
     return project_repo.delete(db, project_id)
 
 
-def _ensure_project_exists(db: Session, project_id: UUID, project_name: str) -> None:
-    """Create a project on-the-fly when imports reference a new identifier."""
+def _ensure_project_exists(
+    db: Session,
+    *,
+    project_id: Optional[UUID],
+    project_name: str,
+) -> UUID:
+    """Create or reconcile project references used during sample imports."""
 
-    existing = project_repo.get(db, project_id)
-    if existing:
-        if getattr(existing, "project_name", None) != project_name:
-            raise ValueError(
-                "Project identifier is already in use by a different project name."
-            )
-        return
+    if project_id:
+        existing = project_repo.get(db, project_id)
+        if existing:
+            if getattr(existing, "project_name", None) not in (None, project_name):
+                raise ValueError(
+                    "Project identifier is already in use by a different project name."
+                )
+            return existing.project_id
 
-    name_conflict = (
+    existing_by_name = (
         db.query(models.projects.Project)
         .filter(models.projects.Project.project_name == project_name)
         .first()
     )
-    if name_conflict:
-        raise ValueError(
-            "Project name is already associated with a different identifier."
-        )
+    if existing_by_name:
+        return existing_by_name.project_id
 
     payload = schemas.projects.ProjectCreate(
-        project_id=project_id,
+        project_id=project_id or uuid4(),
         project_name=project_name,
         description="Auto-created via sample import",
-        project_type="imported",
+        project_type="project",
         created_at=datetime.utcnow().isoformat(),
         owner_id=None,
     )
 
-    project_repo.create(db, payload)
+    created = project_repo.create(db, payload)
+    return created.project_id
+
+
+def _ensure_location_exists(
+    db: Session,
+    *,
+    location_id: Optional[UUID],
+    location_name: Optional[str],
+) -> Optional[UUID]:
+    """Create or reconcile a location reference used by sample imports."""
+
+    if location_id:
+        existing = location_repo.get(db, location_id)
+        if existing:
+            if location_name and getattr(existing, "name", None) not in (None, location_name):
+                raise ValueError(
+                    "Location identifier is already associated with a different name."
+                )
+            return existing.location_id
+
+    if location_name:
+        existing_by_name = (
+            db.query(models.locations.Location)
+            .filter(models.locations.Location.name == location_name)
+            .first()
+        )
+        if existing_by_name:
+            return existing_by_name.location_id
+
+    if not location_id and not location_name:
+        return None
+
+    payload = schemas.locations.LocationCreate(
+        location_id=location_id or uuid4(),
+        name=location_name or "Unspecified Location",
+        location_type="Storage",
+        project_type="location",
+    )
+    created = location_repo.create(db, payload)
+    return created.location_id
 
 
 # Shipment CRUD API ---------------------------------------------------------

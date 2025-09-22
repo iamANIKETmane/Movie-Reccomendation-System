@@ -1,8 +1,7 @@
 """SQLAlchemy model representing sample shipments."""
 
-from sqlalchemy import Column, Date, Enum, String
-from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy import Column, Date, Enum, ForeignKey, String
+from sqlalchemy.dialects.postgresql import UUID
 from . import Base
 
 
@@ -11,9 +10,9 @@ class Shipment(Base):
 
     __tablename__ = "shipments"
 
-    sample_id = Column(UUID(as_uuid=True), ForeignKey("samples.id"), unique=True)
-    from_location = Column(UUID(as_uuid=True))
-    to_location = Column(UUID(as_uuid=True))
+    sample_id = Column(UUID(as_uuid=True), ForeignKey("samples.sample_id"), unique=True)
+    from_location = Column(UUID(as_uuid=True), ForeignKey("locations.location_id"))
+    to_location = Column(UUID(as_uuid=True), ForeignKey("locations.location_id"))
     ship_date = Column(Date)
     arrival_date = Column(Date)
     tracking_number = Column(String)

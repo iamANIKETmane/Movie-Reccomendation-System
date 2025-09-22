@@ -11,7 +11,7 @@ class Score(Base):
 
     __tablename__ = "scores"
 
-    sample_id = Column(UUID(as_uuid=True), ForeignKey("samples.id"), nullable=False)
+    sample_id = Column(UUID(as_uuid=True), ForeignKey("samples.sample_id"), nullable=False)
 
     time_to_sample = Column(Integer)
     preciousness = Column(Integer)
