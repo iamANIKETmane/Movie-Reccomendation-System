@@ -17,6 +17,7 @@ Key Sections:
 
 from __future__ import annotations
 
+import argparse
 import os
 import subprocess
 import sys
@@ -29,6 +30,7 @@ import requests
 
 
 API_BASE = os.getenv("API_BASE", "http://127.0.0.1:8000")
+AUTOSTART_ENV = os.getenv("RUN_DASHBOARD_AUTOSTART_API", "")
 STREAMLIT_ENTRYPOINT = Path("dashboard_streamlit") / "main.py"
 
 
@@ -90,20 +92,66 @@ def ensure_api_running(base_url: str) -> Optional[subprocess.Popen]:
     raise TimeoutError("Timed out waiting for FastAPI to start")
 
 
-def launch_streamlit(app_path: Path) -> None:
+def launch_streamlit(app_path: Path, extra_args: Optional[list[str]] = None) -> None:
     """Invoke the Streamlit CLI for the dashboard entrypoint."""
 
     if not app_path.exists():
         raise FileNotFoundError(f"Streamlit entrypoint not found: {app_path}")
 
-    subprocess.run(["streamlit", "run", str(app_path)], check=False)
+    cmd = ["streamlit", "run", str(app_path)]
+    if extra_args:
+        cmd.extend(extra_args)
+    subprocess.run(cmd, check=False)
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Launch the Streamlit dashboard.")
+    parser.add_argument(
+        "--api-base",
+        default=API_BASE,
+        help="Base URL for the FastAPI service (default: %(default)s)",
+    )
+    if AUTOSTART_ENV:
+        default_autostart = AUTOSTART_ENV.lower() in {"1", "true", "yes"}
+    else:
+        default_autostart = True
+
+    parser.add_argument(
+        "--autostart-api",
+        dest="autostart_api",
+        action="store_true",
+        default=default_autostart,
+        help="Automatically start a uvicorn process when the API is unreachable.",
+    )
+    parser.add_argument(
+        "--no-autostart-api",
+        dest="autostart_api",
+        action="store_false",
+        help="Do not attempt to start the API; useful if uvicorn runs elsewhere.",
+    )
+    parser.add_argument(
+        "streamlit_args",
+        nargs=argparse.REMAINDER,
+        help="Additional arguments passed through to `streamlit run`.",
+    )
+    return parser.parse_args()
 
 
 def main() -> None:
+    args = parse_args()
     api_process: Optional[subprocess.Popen] = None
     try:
-        api_process = ensure_api_running(API_BASE)
-        launch_streamlit(STREAMLIT_ENTRYPOINT)
+        if args.autostart_api:
+            api_process = ensure_api_running(args.api_base)
+        else:
+            if is_api_running(args.api_base):
+                print(f"FastAPI already responding at {args.api_base}")
+            else:
+                print(
+                    "FastAPI not reachable. Start it separately or rerun with --autostart-api."
+                )
+
+        launch_streamlit(STREAMLIT_ENTRYPOINT, args.streamlit_args)
     finally:
         if api_process and api_process.poll() is None:
             print("Stopping FastAPI server...")
