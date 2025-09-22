@@ -205,10 +205,17 @@ def process_sample_import(user_df: pd.DataFrame):
                         st.error(
                             f"Row import failed ({idx}/{failed}) - "
                             f"status: {failure.get('status')}")
-                        if failure.get("error"):
-                            st.json(failure["error"])
+                        detail = failure.get("error")
+                        if detail:
+                            if isinstance(detail, (dict, list)):
+                                st.json(detail)
+                            else:
+                                st.code(str(detail))
                 elif errors:
-                    st.error(errors)
+                    if isinstance(errors, (dict, list)):
+                        st.json(errors)
+                    else:
+                        st.error(errors)
 
 
 def render():
