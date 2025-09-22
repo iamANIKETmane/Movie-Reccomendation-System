@@ -16,8 +16,16 @@ from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 from alembic import context
 #from dotenv import load_dotenv
-from app.models import Base  
-from app.models import samples, projects, locations, users, scores, shipments
+import sys
+from pathlib import Path
+
+# Ensure the project root is on sys.path so "app" can be imported when the
+# migration environment is executed from the Alembic directory.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from app.models import Base
 
 # Load environment variables
 #load_dotenv()
@@ -63,4 +71,3 @@ if context.is_offline_mode():
     run_migrations_offline()
 else:
     run_migrations_online()
-
