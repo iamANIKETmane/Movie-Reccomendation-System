@@ -22,33 +22,38 @@ def render():
     st.header("View and Filter Samples")
 
     # Optional manual refresh
-    if st.button("Refresh Refresh Data"):
+    if st.button("Refresh Data"):
         st.cache_data.clear()
-        st.experimental_rerun()
+        st.rerun()
 
     df = load_samples()
 
     if not df.empty:
+        table_container = st.container()
+        filters_container = st.container()
+
         categories = df.columns.tolist()
         filters = {}
 
-        with st.container():
+        with filters_container:
+            st.subheader("Filter Options")
             for col in categories:
                 options = df[col].dropna().unique().tolist()
                 selected = st.multiselect(f"Filter by {col}", options)
                 if selected:
                     filters[col] = selected
 
+            if st.button("Reset Filters"):
+                st.rerun()
+
         filtered_df = df.copy()
         for col, vals in filters.items():
             filtered_df = filtered_df[filtered_df[col].isin(vals)]
 
-        st.dataframe(filtered_df)
-
-        st.download_button("Download Download Filtered Table", filtered_df.to_csv(index=False), "filtered_samples.csv")
-
-        if st.button("Reset Filters"):
-            st.rerun()
+        with table_container:
+            st.subheader("Samples")
+            st.dataframe(filtered_df)
+            st.download_button("Download Filtered Table", filtered_df.to_csv(index=False), "filtered_samples.csv")
     else:
         st.warning("No data found in 'samples' table.")
 

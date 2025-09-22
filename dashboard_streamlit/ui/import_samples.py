@@ -187,9 +187,28 @@ def process_sample_import(user_df: pd.DataFrame):
             samples_dict = preview_df.to_dict(orient="records")
             result = import_table_via_api("samples", samples_dict)
             if result.get("success"):
-                st.success("Success: Import successful!")
+                imported = result.get("success_count", len(samples_dict))
+                st.success(f"Imported {imported} row(s) successfully.")
             else:
-                st.error(f"Error: Import failed: {result.get('error')}")
+                imported = result.get("success_count", 0)
+                failed = result.get("failure_count", len(samples_dict) - imported)
+                if imported:
+                    st.warning(
+                        f"Imported {imported} row(s), but {failed} row(s) failed validation."
+                    )
+                else:
+                    st.error("Import failed: no rows were inserted.")
+
+                errors = result.get("error")
+                if isinstance(errors, list):
+                    for idx, failure in enumerate(errors, start=1):
+                        st.error(
+                            f"Row import failed ({idx}/{failed}) - "
+                            f"status: {failure.get('status')}")
+                        if failure.get("error"):
+                            st.json(failure["error"])
+                elif errors:
+                    st.error(errors)
 
 
 def render():

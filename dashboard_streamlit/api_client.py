@@ -41,19 +41,45 @@ def api_get(path: str, params: dict = {}) -> dict | None:
 
 #IMPORT - POST many records
 def import_table_via_api(table_name: str, data: list[dict]) -> dict:
-    """
-    Validates and imports data to the specified table using FastAPI import_registry.
-    """
+    """Submit a bulk import and surface partial failures in the response."""
+
     if table_name not in import_registry:
         return {"success": False, "error": f"Unsupported table '{table_name}'"}
 
     print(f"Uploading {len(data)} records to {API_BASE}/api/import/{table_name}")
-    print(json.dumps(data[0], indent=2))  # or more if needed
+    if data:
+        print(json.dumps(data[0], indent=2))
 
     try:
         response = requests.post(f"{API_BASE}/api/import/{table_name}", json=data)
         response.raise_for_status()
-        return {"success": True, "response": response.json()}
+
+        payload = response.json()
+        results = payload.get("results", []) if isinstance(payload, dict) else []
+
+        if isinstance(results, list):
+            failures = [row for row in results if row.get("status") != "imported"]
+            success_count = sum(1 for row in results if row.get("status") == "imported")
+            failure_count = len(failures)
+
+            if failures:
+                return {
+                    "success": False,
+                    "error": failures,
+                    "response": payload,
+                    "success_count": success_count,
+                    "failure_count": failure_count,
+                }
+
+            return {
+                "success": True,
+                "response": payload,
+                "success_count": success_count,
+                "failure_count": 0,
+            }
+
+        return {"success": True, "response": payload}
+
     except requests.HTTPError as e:
         try:
             return {"success": False, "error": e.response.json()}
