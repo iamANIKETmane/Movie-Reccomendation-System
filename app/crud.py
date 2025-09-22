@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Optional, Sequence
 from uuid import UUID
 
@@ -66,6 +67,8 @@ request_repo = Repository(models.requests.Request)
 # Sample CRUD API -----------------------------------------------------------
 
 def create_sample(db: Session, sample: schemas.samples.SampleCreate):
+    if sample.project_id and sample.project_name:
+        _ensure_project_exists(db, sample.project_id, sample.project_name)
     return sample_repo.create(db, sample)
 
 
@@ -115,6 +118,39 @@ def get_projects(db: Session, skip: int = 0, limit: int = 100):
 
 def delete_project(db: Session, project_id: UUID):
     return project_repo.delete(db, project_id)
+
+
+def _ensure_project_exists(db: Session, project_id: UUID, project_name: str) -> None:
+    """Create a project on-the-fly when imports reference a new identifier."""
+
+    existing = project_repo.get(db, project_id)
+    if existing:
+        if getattr(existing, "project_name", None) != project_name:
+            raise ValueError(
+                "Project identifier is already in use by a different project name."
+            )
+        return
+
+    name_conflict = (
+        db.query(models.projects.Project)
+        .filter(models.projects.Project.project_name == project_name)
+        .first()
+    )
+    if name_conflict:
+        raise ValueError(
+            "Project name is already associated with a different identifier."
+        )
+
+    payload = schemas.projects.ProjectCreate(
+        project_id=project_id,
+        project_name=project_name,
+        description="Auto-created via sample import",
+        project_type="imported",
+        created_at=datetime.utcnow().isoformat(),
+        owner_id=None,
+    )
+
+    project_repo.create(db, payload)
 
 
 # Shipment CRUD API ---------------------------------------------------------
