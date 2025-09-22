@@ -26,6 +26,7 @@ class Sample(Base):
     n_aliquots = Column(Integer, nullable=True)
     timepoint = Column(String, nullable=True)
     transplant_length = Column(String, nullable=True)
+    storage_media = Column(String, nullable=True)
     model_org = Column(String, nullable=True)
     organ = Column(String, nullable=True)
     knockout = Column(String, nullable=True)
