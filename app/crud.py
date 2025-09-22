@@ -56,7 +56,7 @@ class Repository:
         return instance
 
 
-sample_repo = Repository(models.samples.Sample, pk_attr="sample_id")
+sample_repo = Repository(models.samples.Sample, pk_attr="sample_uuid")
 location_repo = Repository(models.locations.Location, pk_attr="location_id")
 project_repo = Repository(models.projects.Project, pk_attr="project_id")
 shipment_repo = Repository(models.shipments.Shipment)
@@ -87,12 +87,13 @@ def create_sample(db: Session, sample: schemas.samples.SampleCreate):
             location_name=location_name,
         )
 
-    sample_id = payload.get("sample_id")
-    if sample_id:
-        existing_sample = sample_repo.get(db, sample_id)
+    sample_uuid = payload.get("sample_uuid")
+    if sample_uuid:
+        existing_sample = sample_repo.get(db, sample_uuid)
         if existing_sample:
             update_payload = payload.copy()
             update_payload.pop("id", None)
+            update_payload.pop("sample_uuid", None)
 
             for field, value in update_payload.items():
                 setattr(existing_sample, field, value)
@@ -101,19 +102,40 @@ def create_sample(db: Session, sample: schemas.samples.SampleCreate):
             db.refresh(existing_sample)
             return existing_sample
 
+    # Fallback to matching by user-specified sample_id string
+    sample_code = payload.get("sample_id")
+    if sample_code:
+        existing_by_code = (
+            db.query(models.samples.Sample)
+            .filter(models.samples.Sample.sample_id == sample_code)
+            .first()
+        )
+        if existing_by_code:
+            update_payload = payload.copy()
+            update_payload.pop("id", None)
+            update_payload.pop("sample_uuid", None)
+
+            for field, value in update_payload.items():
+                setattr(existing_by_code, field, value)
+
+            db.commit()
+            db.refresh(existing_by_code)
+            return existing_by_code
+
+    payload.setdefault("sample_uuid", uuid4())
     return sample_repo.create(db, payload)
 
 
-def get_sample(db: Session, sample_id: UUID):
-    return sample_repo.get(db, sample_id)
+def get_sample(db: Session, sample_uuid: UUID):
+    return sample_repo.get(db, sample_uuid)
 
 
 def get_samples(db: Session, skip: int = 0, limit: int = 100):
     return sample_repo.list(db, skip, limit)
 
 
-def delete_sample(db: Session, sample_id: UUID):
-    return sample_repo.delete(db, sample_id)
+def delete_sample(db: Session, sample_uuid: UUID):
+    return sample_repo.delete(db, sample_uuid)
 
 
 # Location CRUD API ---------------------------------------------------------

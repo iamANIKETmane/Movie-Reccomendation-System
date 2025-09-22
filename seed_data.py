@@ -66,6 +66,7 @@ def seed() -> None:
         # Create a representative sample that references the project/location.
         sample = Sample(
             sample_name="Sample A1",
+            sample_id="SAMPLE-A1",
             status="stored",
             sample_type="tissue",
             project_id=project.project_id,
@@ -96,7 +97,7 @@ def seed() -> None:
 
         # Attach evaluation data so UI elements showing scores have content.
         score = Score(
-            sample_id=sample.sample_id,
+            sample_uuid=sample.sample_uuid,
             time_to_sample=0,
             preciousness=0,
             priority_level=0,
@@ -117,7 +118,7 @@ def seed() -> None:
         shipment = Shipment(
             from_location=location.location_id,
             to_location=location.location_id,
-            sample_id=sample.sample_id,
+            sample_uuid=sample.sample_uuid,
             ship_date=date.today(),
             arrival_date=date.today(),
             tracking_number="1",

@@ -24,7 +24,7 @@ class ShipmentBase(BaseModel):
     status: Optional[str] = None
     
     #To get from samples model
-    sample_id: UUID
+    sample_uuid: UUID
 
     #to get from project model
     project_type: Optional[str] = None
@@ -36,7 +36,6 @@ class Shipment(ShipmentBase):
     id: UUID
     class Config:
         from_attributes = True
-
 
 
 

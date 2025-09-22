@@ -30,7 +30,9 @@ router = APIRouter(prefix="/samples", tags=["samples"])
 
 # Extract the list of sample fields from the Pydantic schema.  This is
 # later used when serialising ORM objects into a DataFrame for export.
-fields = list(Sample.model_fields.keys())
+fields = [
+    field for field in Sample.model_fields.keys() if field not in {"sample_uuid"}
+]
 
 @router.get("/", response_model=list[SampleOut])
 def list_samples(
@@ -166,7 +168,6 @@ def delete_sample(sample_id: uuid.UUID, db: Session = Depends(get_db)):
     db.commit()
 
     return SampleOut.model_validate(obj)
-
 
 
 

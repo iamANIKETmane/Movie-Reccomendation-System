@@ -14,14 +14,14 @@ Key Sections:
 # -----------------------------
 from pydantic import BaseModel, Field
 from typing import Optional
-from uuid import UUID,uuid4
-from typing import Optional
+from uuid import UUID
 from datetime import datetime
 
 class SampleBase(BaseModel):
     #sample info
     sample_name: str
-    sample_id: UUID = Field(default_factory=uuid4)
+    sample_id: str = Field(description="User-specified identifier displayed in the UI")
+    sample_uuid: Optional[UUID] = None
     sample_type: str
     study: Optional[str] = None
     study_id: Optional[str] = None
@@ -58,6 +58,7 @@ class SampleCreate(SampleBase):
 
 class SampleOut(SampleBase):
     id: UUID
+    sample_uuid: UUID
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
@@ -66,11 +67,10 @@ class SampleOut(SampleBase):
 
 class Sample(SampleBase):
     id: UUID
-    sample_id: UUID
+    sample_uuid: UUID
 
     class Config:
         from_attributes = True
-
 
 
 

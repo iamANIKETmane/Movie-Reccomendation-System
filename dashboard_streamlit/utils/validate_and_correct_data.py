@@ -73,7 +73,11 @@ def validate_and_correct_data(
         if missing not in cleaned_df.columns:
             cleaned_df[missing] = None
 
-    id_columns = [col for col in cleaned_df.columns if col.lower().endswith("_id")]
+    id_columns = [
+        col
+        for col in cleaned_df.columns
+        if col.lower().endswith("_id") and col.lower() != "sample_id"
+    ]
 
     for col in id_columns:
         if cleaned_df[col].dropna().empty:
@@ -143,4 +147,3 @@ def get_required_fields(schema_class):
         name for name, model_field in schema_class.model_fields.items()
         if model_field.is_required()
     ]
-

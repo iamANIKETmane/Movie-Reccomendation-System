@@ -10,7 +10,7 @@ class Shipment(Base):
 
     __tablename__ = "shipments"
 
-    sample_id = Column(UUID(as_uuid=True), ForeignKey("samples.sample_id"), unique=True)
+    sample_uuid = Column(UUID(as_uuid=True), ForeignKey("samples.sample_uuid"), unique=True)
     from_location = Column(UUID(as_uuid=True), ForeignKey("locations.location_id"))
     to_location = Column(UUID(as_uuid=True), ForeignKey("locations.location_id"))
     ship_date = Column(Date)

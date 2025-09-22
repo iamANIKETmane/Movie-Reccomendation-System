@@ -14,7 +14,8 @@ class Sample(Base):
     __tablename__ = "samples"
 
     sample_name = Column(String, nullable=False)
-    sample_id = Column(UUID(as_uuid=True), default=uuid.uuid4, unique=True, index=True)
+    sample_uuid = Column(UUID(as_uuid=True), default=uuid.uuid4, unique=True, index=True)
+    sample_id = Column(String, nullable=False, unique=True)
     sample_type = Column(String, nullable=False)
     project_id = Column(UUID(as_uuid=True), ForeignKey("projects.project_id"))
     project_name = Column(String, nullable=False)

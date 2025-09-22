@@ -14,7 +14,7 @@ from uuid import UUID
 from typing import Optional
 
 class ScoreBase(BaseModel):
-    sample_id: UUID
+    sample_uuid: UUID
     time_to_sample: Optional[int]
     preciousness: Optional[int]
     priority_level: Optional[int]
@@ -36,7 +36,6 @@ class Score(ScoreBase):
     id: UUID
     class Config:
         from_attributes = True
-
 
 
 
