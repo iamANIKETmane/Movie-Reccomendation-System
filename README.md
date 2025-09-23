@@ -74,6 +74,21 @@ The Streamlit dashboard runs at <http://localhost:8501> (service `streamlit`).
 - Open a psql shell: `docker-compose exec db psql -U $POSTGRES_USER -d $POSTGRES_DB`
 - Recreate everything from scratch: `docker-compose down -v && docker-compose up --build`
 
+### Database migrations and seed data
+- Apply migrations: `docker-compose exec web alembic upgrade head`
+- Seed sample data: `docker-compose exec web python scripts/seed_data.py`
+
+## Structure
+
+- `app/` — FastAPI application, models, schemas, and routers
+- `dashboard_streamlit/` — Streamlit UI and helper modules
+- `alembic/` — Database migrations
+- `deploy/` — Nginx config, EC2 bootstrap script, systemd unit
+- `requirements/` — Python dependency sets (`base`, `docker`, `dev`)
+- `scripts/` — Operational utilities (e.g., `seed_data.py`, `check_base_metadata.py`)
+- `examples/data/` — Example spreadsheets for import testing
+- `docs/` — Documentation (e.g., `RESET_DATABASE.md`, resources)
+
 ## Production (EC2) Quickstart
 
 - Prepare instance (Ubuntu 22.04 or Amazon Linux 2023):

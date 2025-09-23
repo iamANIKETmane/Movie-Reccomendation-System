@@ -5,7 +5,7 @@ Purpose:
     registered on the shared SQLAlchemy metadata object.
 
 Usage:
-    python check_base_metadata.py
+    python scripts/check_base_metadata.py
 
 Key Sections:
     - main(): orchestrates metadata iteration and console output.
@@ -28,3 +28,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
