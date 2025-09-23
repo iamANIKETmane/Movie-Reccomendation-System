@@ -14,8 +14,6 @@
 #
 # Apply Alembic migrations after startup:
 #   docker-compose exec web alembic upgrade head
-version: '3.8'
-
 services:
   web:
     build: .
@@ -26,6 +24,7 @@ services:
       - "8000:8000"
     env_file:
       - .env
+      - docker.env
     depends_on:
       - db
       - redis
@@ -48,11 +47,13 @@ services:
 
   celery:
     build: .
-    command: celery -A app.background worker --loglevel=info
+    command: celery -A app.background:celery_app worker --loglevel=info
+    user: "1000:1000"
     volumes:
       - .:/app
     env_file:
       - .env
+      - docker.env
     depends_on:
       - db
       - redis
@@ -73,7 +74,21 @@ services:
     volumes:
       - metabase-data:/metabase-data
 
+  streamlit:
+    build: .
+    command: python -m streamlit run dashboard_streamlit/main.py --server.port 8501 --server.address 0.0.0.0
+    env_file:
+      - .env
+      - docker.env
+    environment:
+      - API_BASE=http://web:8000
+    volumes:
+      - .:/app
+    ports:
+      - "8501:8501"
+    depends_on:
+      - web
+
 volumes:
   pgdata:
   metabase-data:
-

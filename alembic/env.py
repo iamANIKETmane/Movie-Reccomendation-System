@@ -15,7 +15,6 @@ Key Sections:
 from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 from alembic import context
-#from dotenv import load_dotenv
 import sys
 from pathlib import Path
 
@@ -26,22 +25,15 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from app.models import Base
-
-# Load environment variables
-#load_dotenv()
-
-# Construct DB URL
-#DB_USER = os.getenv("DB_USER")
-#DB_PASSWORD = os.getenv("DB_PASSWORD")
-#DB_HOST = os.getenv("DB_HOST", "localhost")
-#DB_PORT = os.getenv("DB_PORT", "5432")
-#DB_NAME = os.getenv("DB_NAME")
-#DATABASE_URL = f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
+from app.settings import settings
 
 # Alembic Config object
 config = context.config
 fileConfig(config.config_file_name)
-#config.set_main_option("sqlalchemy.url", DATABASE_URL)
+
+# Always take the URL from our unified settings (env-driven). This overrides
+# any value in alembic.ini so docker-compose (.env + docker.env) works out of the box.
+config.set_main_option("sqlalchemy.url", settings.SQLALCHEMY_DATABASE_URI)
 
 target_metadata = Base.metadata
 

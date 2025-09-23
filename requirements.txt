@@ -1,0 +1,6 @@
+# DEPRECATED: Dependency sets moved to the `requirements/` folder.
+# For Docker image builds, use: requirements/docker.txt
+# For local development tooling, use: requirements/dev.txt
+# For core runtime (shared), use: requirements/base.txt
+
+-r requirements/base.txt
