@@ -34,10 +34,17 @@ def _pascalize(name: str) -> str:
     return "".join(part.capitalize() for part in name.split("_"))
 
 
+SKIP_MODULES = {"qc", "storage"}  # multi-entity namespaces not suitable for generic import
+
 for _, module_name, _ in pkgutil.iter_modules(schemas.__path__, schemas.__name__ + "."):
     try:
         mod = importlib.import_module(module_name)
         table_name = module_name.split(".")[-1]  # e.g., "samples"
+
+        # Skip namespaces that aggregate multiple schema classes; they are not
+        # imported via the generic /api/import/{table} path.
+        if table_name in SKIP_MODULES:
+            continue
         singular = inflector.singular_noun(table_name) or table_name
         class_name = _pascalize(singular)
 
@@ -111,5 +118,4 @@ logger.info("Import registry loaded with %d table(s).", len(import_registry))
 # Do not raise an exception if some definitions are missing.  This allows
 # partial functionality (e.g., importing known tables) while highlighting
 # configuration issues via the log above.
-
 

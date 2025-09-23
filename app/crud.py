@@ -508,3 +508,37 @@ def create_shipment_item(db: Session, item: schemas.shipment_items.ShipmentItemC
 
 def get_shipment_items(db: Session, skip: int = 0, limit: int = 100):
     return shipment_item_repo.list(db, skip, limit)
+
+
+# Additional single-item helpers to satisfy generic import expectations ------
+
+def get_file(db: Session, file_id: UUID):
+    return file_repo.get(db, file_id)
+
+
+def delete_file(db: Session, file_id: UUID):
+    return file_repo.delete(db, file_id)
+
+
+def get_request_item(db: Session, item_id: UUID):
+    return request_item_repo.get(db, item_id)
+
+
+def delete_request_item(db: Session, item_id: UUID):
+    return request_item_repo.delete(db, item_id)
+
+
+def get_shipment_item(db: Session, item_id: UUID):
+    return shipment_item_repo.get(db, item_id)
+
+
+def delete_shipment_item(db: Session, item_id: UUID):
+    return shipment_item_repo.delete(db, item_id)
+
+
+def get_sample_event(db: Session, event_id: UUID):
+    return sample_event_repo.get(db, event_id)
+
+
+def delete_sample_event(db: Session, event_id: UUID):
+    return sample_event_repo.delete(db, event_id)
