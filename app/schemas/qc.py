@@ -11,7 +11,7 @@ class QcRunBase(BaseModel):
     protocol: Optional[str] = None
     instrument: Optional[str] = None
     run_at: Optional[datetime] = None
-    metadata: Optional[Dict[str, Any]] = None
+    run_metadata: Optional[Dict[str, Any]] = None
 
 
 class QcRunCreate(QcRunBase):
@@ -46,4 +46,3 @@ class QcResult(QcResultBase):
 
     class Config:
         from_attributes = True
-

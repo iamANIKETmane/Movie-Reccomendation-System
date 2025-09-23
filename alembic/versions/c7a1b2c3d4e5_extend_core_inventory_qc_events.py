@@ -157,7 +157,7 @@ def upgrade() -> None:
         sa.Column("protocol", sa.String(length=128), nullable=True),
         sa.Column("instrument", sa.String(length=128), nullable=True),
         sa.Column("run_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=True),
-        sa.Column("metadata", postgresql.JSONB(), nullable=True),
+        sa.Column("run_metadata", postgresql.JSONB(), nullable=True),
     )
 
     # qc_results
@@ -302,4 +302,3 @@ def downgrade() -> None:
 
     op.drop_index("ix_containers_barcode", table_name="containers")
     op.drop_table("containers")
-

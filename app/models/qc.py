@@ -13,7 +13,7 @@ class QcRun(Base):
     protocol = Column(String(128), nullable=True)
     instrument = Column(String(128), nullable=True)
     run_at = Column(DateTime(timezone=True), server_default=func.now())
-    metadata = Column(JSONB, nullable=True)
+    run_metadata = Column(JSONB, nullable=True)
 
 
 class QcResult(Base):
@@ -29,4 +29,3 @@ class QcResult(Base):
     passed = Column(Boolean, nullable=True)
     notes = Column(Text, nullable=True)
     extra = Column(JSONB, nullable=True)
-
