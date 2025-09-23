@@ -38,6 +38,7 @@ def _normalize_base_url(base_url: str) -> str:
     return base_url.rstrip("/") or base_url
 
 
+
 def is_api_running(base_url: str, timeout: float = 1.0) -> bool:
     """Return True when an HTTP request reaches the FastAPI server."""
 
@@ -93,12 +94,16 @@ def ensure_api_running(base_url: str) -> Optional[subprocess.Popen]:
 
 
 def launch_streamlit(app_path: Path, extra_args: Optional[list[str]] = None) -> None:
-    """Invoke the Streamlit CLI for the dashboard entrypoint."""
+    """Invoke Streamlit for the dashboard entrypoint.
+
+    Uses ``python -m streamlit`` to ensure the correct interpreter/venv is used
+    on all platforms (especially Windows), avoiding PATH issues.
+    """
 
     if not app_path.exists():
         raise FileNotFoundError(f"Streamlit entrypoint not found: {app_path}")
 
-    cmd = ["streamlit", "run", str(app_path)]
+    cmd = [sys.executable, "-m", "streamlit", "run", str(app_path)]
     if extra_args:
         cmd.extend(extra_args)
     subprocess.run(cmd, check=False)

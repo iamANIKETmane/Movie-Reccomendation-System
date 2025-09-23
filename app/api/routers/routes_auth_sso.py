@@ -26,7 +26,7 @@ from app.db.session import get_db
 
 SECRET_KEY = settings.SECRET_KEY
 ALGORITHM = settings.ALGORITHM
-API_BASE = os.getenv("API_BASE", "http://127.0.0.1:8000")  # fallback for safety
+FRONTEND_URL = settings.FRONTEND_URL
 
 router = APIRouter(tags=["auth"])
 
@@ -49,8 +49,7 @@ async def fake_login_redirect():
         name="Justin Little",
         role="admin"
     )
-    #return RedirectResponse(url=f"http://localhost:8501/dashboard?token={token}")
-    return RedirectResponse(url=f"http://localhost:8501/?token={token}")
+    return RedirectResponse(url=f"{FRONTEND_URL}/?token={token}")
 
 @router.get("/auth/callback")
 async def auth_callback(request: Request, db: Session = Depends(get_db)):
@@ -71,7 +70,7 @@ async def auth_callback(request: Request, db: Session = Depends(get_db)):
 
     login_token = create_login_token(user.email, user.name, user.role)
     # Store in session (or issue token, if using JWT)
-    return RedirectResponse(url=f"http://localhost:8501/?token={login_token}")
+    return RedirectResponse(url=f"{FRONTEND_URL}/?token={login_token}")
     #return RedirectResponse(url="/dashboard")
 
 def create_login_token(user_email: str, name: str, role: str):
@@ -82,7 +81,6 @@ def create_login_token(user_email: str, name: str, role: str):
         "exp": datetime.utcnow() + timedelta(hours=2)
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
-
 
 
 

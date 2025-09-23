@@ -5,7 +5,7 @@ Purpose:
     so developers can test features without manually creating records.
 
 Usage:
-    python seed_data.py
+    python scripts/seed_data.py
     The script assumes the database connection defined in SessionLocal is
     reachable and will create user, project, location, sample, score, and
     shipment entries if they do not already exist.
@@ -140,3 +140,4 @@ def seed() -> None:
 
 if __name__ == "__main__":
     seed()
+

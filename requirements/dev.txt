@@ -1,0 +1,11 @@
+-r base.txt
+
+# Dev/test tooling (kept out of Docker image)
+ipython
+ipykernel
+jupyter
+black
+isort
+pytest
+pytest-cov
+mypy

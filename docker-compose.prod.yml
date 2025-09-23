@@ -1,0 +1,38 @@
+services:
+  web:
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
+    restart: unless-stopped
+    # In production, avoid bind-mounting source code
+    volumes: []
+    # Do not publish API port directly; expose via nginx
+    ports: []
+
+  celery:
+    restart: unless-stopped
+    user: "1000:1000"
+    volumes: []
+
+  streamlit:
+    command: python -m streamlit run dashboard_streamlit/main.py --server.port 8501 --server.address 0.0.0.0 --server.headless true
+    restart: unless-stopped
+    environment:
+      - API_BASE=http://web:8000
+    volumes: []
+    ports: []
+    depends_on:
+      - web
+
+  # Optional reverse proxy front door
+  nginx:
+    image: nginx:1.27-alpine
+    depends_on:
+      - web
+      - streamlit
+    ports:
+      - "80:80"
+      # - "443:443"  # enable when mounting TLS certs
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # - ./deploy/certs:/etc/nginx/certs:ro  # mount your TLS certs here
+    restart: unless-stopped
+
