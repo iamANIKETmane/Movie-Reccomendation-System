@@ -1,0 +1,4 @@
+[server]
+# Disable Streamlit's file watcher to avoid watchdog issues on Windows/OneDrive.
+fileWatcherType = "none"  # options: "auto", "watchdog", "poll", "none"
+runOnSave = true

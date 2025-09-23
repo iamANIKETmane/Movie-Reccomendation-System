@@ -31,7 +31,7 @@ def api_get(path: str, params: dict = {}) -> dict | None:
     Example: api_get("/samples/distinct/project_name")
     """
     try:
-        response = requests.get(f"{API_BASE}{path}", params=params)
+        response = requests.get(f"{API_BASE}{path}", params=params, timeout=10)
         response.raise_for_status()
         return response.json()
     except requests.RequestException as e:
@@ -51,7 +51,7 @@ def import_table_via_api(table_name: str, data: list[dict]) -> dict:
         print(json.dumps(data[0], indent=2))
 
     try:
-        response = requests.post(f"{API_BASE}/api/import/{table_name}", json=data)
+        response = requests.post(f"{API_BASE}/api/import/{table_name}", json=data, timeout=60)
         response.raise_for_status()
 
         payload = response.json()
@@ -136,7 +136,7 @@ def post_object_via_api(table_name: str, data: dict) -> dict:
         endpoint = f"/{table_name}"
 
     try:
-        response = requests.post(f"{API_BASE}{endpoint}", json=validated.dict())
+        response = requests.post(f"{API_BASE}{endpoint}", json=validated.dict(), timeout=15)
         response.raise_for_status()
         return {"success": True, "response": response.json()}
     except requests.HTTPError as e:
@@ -154,7 +154,7 @@ def fetch_table(table_name: str) -> pd.DataFrame:
     Returns a pandas DataFrame or an empty DataFrame on failure.
     """
     try:
-        response = requests.get(f"{API_BASE}/{table_name}")
+        response = requests.get(f"{API_BASE}/{table_name}", timeout=10)
         response.raise_for_status()
         records = response.json()
 
@@ -177,7 +177,7 @@ def get_object_by_id(table_name: str, object_id: str | int) -> dict:
     Fetch a single object by ID from /api/{table_name}/{id}
     """
     try:
-        response = requests.get(f"{API_BASE}/api/{table_name}/{object_id}")
+        response = requests.get(f"{API_BASE}/api/{table_name}/{object_id}", timeout=10)
         response.raise_for_status()
         return {"success": True, "response": response.json()}
     except requests.HTTPError as e:
@@ -194,7 +194,7 @@ def update_object_via_api(table_name: str, object_id: str | int, updated_data: d
     Update an object using PUT at /api/{table_name}/{id}
     """
     try:
-        response = requests.put(f"{API_BASE}/api/{table_name}/{object_id}", json=updated_data)
+        response = requests.put(f"{API_BASE}/api/{table_name}/{object_id}", json=updated_data, timeout=15)
         response.raise_for_status()
         return {"success": True, "response": response.json()}
     except requests.HTTPError as e:
@@ -211,7 +211,7 @@ def delete_object_via_api(table_name: str, object_id: str | int) -> dict:
     Delete an object from /api/{table_name}/{id}
     """
     try:
-        response = requests.delete(f"{API_BASE}/api/{table_name}/{object_id}")
+        response = requests.delete(f"{API_BASE}/api/{table_name}/{object_id}", timeout=10)
         response.raise_for_status()
         return {"success": True}
     except requests.HTTPError as e:
@@ -229,7 +229,7 @@ def list_table_paginated(table_name: str, params: dict = {}) -> dict:
     Example: params = {"project_id": "XYZ", "limit": 50, "offset": 100}
     """
     try:
-        response = requests.get(f"{API_BASE}/api/{table_name}", params=params)
+        response = requests.get(f"{API_BASE}/api/{table_name}", params=params, timeout=10)
         response.raise_for_status()
         return {"success": True, "response": response.json()}
     except requests.HTTPError as e:
