@@ -1,0 +1,76 @@
+Bootstrap: docker
+From: python:3.11-slim
+
+%labels
+  Author="SampleDatabase Maintainers"
+  Description="Apptainer/Singularity image for SampleDatabase (FastAPI, Streamlit, Celery)"
+
+%environment
+  export PYTHONUNBUFFERED=1
+  export PIP_NO_CACHE_DIR=1
+  export PATH="/opt/venv/bin:$PATH"
+  export APP_HOME="/opt/app"
+  # Sensible defaults; override at runtime as needed
+  export API_BASE=${API_BASE:-http://127.0.0.1:8000}
+  export FRONTEND_URL=${FRONTEND_URL:-http://127.0.0.1:8501}
+
+%post
+  set -e
+  apt-get update \
+    && apt-get install -y --no-install-recommends \
+         ca-certificates \
+         curl \
+         git \
+    && rm -rf /var/lib/apt/lists/*
+
+  python -m venv /opt/venv
+  . /opt/venv/bin/activate
+
+  mkdir -p /opt/app
+  # Install Python dependencies for runtime
+  pip install --upgrade pip
+  pip install -r /opt/app/requirements/docker.txt
+
+%files
+  requirements /opt/app/requirements
+  . /opt/app
+
+%apprun web
+  . /opt/venv/bin/activate
+  cd "$APP_HOME"
+  exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}" --workers "${WORKERS:-2}"
+
+%apprun streamlit
+  . /opt/venv/bin/activate
+  cd "$APP_HOME"
+  exec python -m streamlit run dashboard_streamlit/main.py --server.port "${STREAMLIT_PORT:-8501}" --server.address 0.0.0.0
+
+%apprun celery
+  . /opt/venv/bin/activate
+  cd "$APP_HOME"
+  exec celery -A app.background:celery_app worker --loglevel "${CELERY_LOGLEVEL:-info}"
+
+%runscript
+  # Default run: API server
+  exec "$APPTAINER_APPROOT/appscripts/web"
+
+%help
+  This image contains the SampleDatabase services (FastAPI API, Streamlit UI, Celery worker).
+
+  Build:
+    apptainer build sampledatabase.sif singularity/Singularity.def
+
+  Run API (port 8000):
+    apptainer run --app web sampledatabase.sif
+
+  Run Streamlit UI (port 8501):
+    apptainer run --app streamlit sampledatabase.sif
+
+  Run Celery worker:
+    apptainer run --app celery sampledatabase.sif
+
+  Environment:
+    export API_BASE=http://127.0.0.1:8000
+    export FRONTEND_URL=http://127.0.0.1:8501
+    export POSTGRES_* / REDIS_URL as appropriate for your deployment
+

@@ -90,6 +90,41 @@ Notes
 - The `docker-compose.prod.yml` exposes only port 80 (nginx). Add TLS by mounting certs and enabling the 443 mapping in that file, or terminate TLS at an AWS ALB and forward to port 80.
 - Celery runs as a non-root user to avoid security warnings.
 
+## Apptainer/Singularity
+
+You can run the API, Streamlit UI, and Celery worker with Apptainer (Singularity) using a single image that exposes multiple apps.
+
+Build the image (creates `sampledatabase.sif`):
+
+```
+apptainer build sampledatabase.sif singularity/Singularity.def
+```
+
+Set environment (adjust for your DB/Redis/SSO):
+
+```
+export DEV_MODE=false
+export API_BASE=http://127.0.0.1:8000
+export FRONTEND_URL=http://127.0.0.1:8501
+# export POSTGRES_USER=...
+# export POSTGRES_PASSWORD=...
+# export POSTGRES_HOST=...
+# export POSTGRES_PORT=5432
+# export POSTGRES_DB=...
+# export REDIS_URL=redis://localhost:6379/0
+```
+
+Run services (in separate terminals):
+
+- API: `apptainer run --app web sampledatabase.sif`
+- Streamlit: `apptainer run --app streamlit sampledatabase.sif`
+- Celery: `apptainer run --app celery sampledatabase.sif`
+
+Notes
+- Apptainer uses the host network by default; services bind directly to the host.
+- For HPC, check your cluster policy on listening services and open ports.
+- Databases and Redis are not bundled; point to managed/cluster services via env vars.
+
 ---
 
 ## Help Route
