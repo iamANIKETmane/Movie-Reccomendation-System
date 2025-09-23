@@ -65,6 +65,21 @@ score_repo = Repository(models.scores.Score)
 document_repo = Repository(models.documents.Document)
 request_repo = Repository(models.requests.Request)
 
+# New repositories
+experiment_repo = Repository(models.experiments.Experiment)
+container_repo = Repository(models.containers.Container)
+aliquot_repo = Repository(models.aliquots.Aliquot)
+storage_unit_repo = Repository(models.storage.StorageUnit)
+storage_position_repo = Repository(models.storage.StoragePosition)
+movement_repo = Repository(models.storage.Movement)
+sample_event_repo = Repository(models.sample_events.SampleEvent)
+qc_run_repo = Repository(models.qc.QcRun)
+qc_result_repo = Repository(models.qc.QcResult)
+file_repo = Repository(models.files.File)
+file_link_repo = Repository(models.files.FileLink)
+request_item_repo = Repository(models.request_items.RequestItem)
+shipment_item_repo = Repository(models.shipment_items.ShipmentItem)
+
 
 # Sample CRUD API -----------------------------------------------------------
 
@@ -345,3 +360,151 @@ def delete_request(db: Session, request_id: str):
 
 read_score = get_scores
 list_scores = get_scores
+
+
+# Experiments CRUD ----------------------------------------------------------
+
+def create_experiment(db: Session, experiment: schemas.experiments.ExperimentCreate):
+    return experiment_repo.create(db, experiment)
+
+
+def get_experiment(db: Session, experiment_id: UUID):
+    return experiment_repo.get(db, experiment_id)
+
+
+def get_experiments(db: Session, skip: int = 0, limit: int = 100):
+    return experiment_repo.list(db, skip, limit)
+
+
+def delete_experiment(db: Session, experiment_id: UUID):
+    return experiment_repo.delete(db, experiment_id)
+
+
+# Containers CRUD -----------------------------------------------------------
+
+def create_container(db: Session, container: schemas.containers.ContainerCreate):
+    return container_repo.create(db, container)
+
+
+def get_container(db: Session, container_id: UUID):
+    return container_repo.get(db, container_id)
+
+
+def get_containers(db: Session, skip: int = 0, limit: int = 100):
+    return container_repo.list(db, skip, limit)
+
+
+def delete_container(db: Session, container_id: UUID):
+    return container_repo.delete(db, container_id)
+
+
+# Aliquots CRUD -------------------------------------------------------------
+
+def create_aliquot(db: Session, aliquot: schemas.aliquots.AliquotCreate):
+    return aliquot_repo.create(db, aliquot)
+
+
+def get_aliquot(db: Session, aliquot_id: UUID):
+    return aliquot_repo.get(db, aliquot_id)
+
+
+def get_aliquots(db: Session, skip: int = 0, limit: int = 100):
+    return aliquot_repo.list(db, skip, limit)
+
+
+def delete_aliquot(db: Session, aliquot_id: UUID):
+    return aliquot_repo.delete(db, aliquot_id)
+
+
+# Storage CRUD --------------------------------------------------------------
+
+def create_storage_unit(db: Session, unit: schemas.storage.StorageUnitCreate):
+    return storage_unit_repo.create(db, unit)
+
+
+def get_storage_unit(db: Session, unit_id: UUID):
+    return storage_unit_repo.get(db, unit_id)
+
+
+def get_storage_units(db: Session, skip: int = 0, limit: int = 100):
+    return storage_unit_repo.list(db, skip, limit)
+
+
+def create_storage_position(db: Session, pos: schemas.storage.StoragePositionCreate):
+    return storage_position_repo.create(db, pos)
+
+
+def get_storage_positions(db: Session, skip: int = 0, limit: int = 100):
+    return storage_position_repo.list(db, skip, limit)
+
+
+def create_movement(db: Session, movement: schemas.storage.MovementCreate):
+    return movement_repo.create(db, movement)
+
+
+def get_movements(db: Session, skip: int = 0, limit: int = 100):
+    return movement_repo.list(db, skip, limit)
+
+
+# Sample Events CRUD --------------------------------------------------------
+
+def create_sample_event(db: Session, event: schemas.sample_events.SampleEventCreate):
+    return sample_event_repo.create(db, event)
+
+
+def get_sample_events(db: Session, skip: int = 0, limit: int = 100):
+    return sample_event_repo.list(db, skip, limit)
+
+
+# QC CRUD -------------------------------------------------------------------
+
+def create_qc_run(db: Session, run: schemas.qc.QcRunCreate):
+    return qc_run_repo.create(db, run)
+
+
+def get_qc_runs(db: Session, skip: int = 0, limit: int = 100):
+    return qc_run_repo.list(db, skip, limit)
+
+
+def create_qc_result(db: Session, result: schemas.qc.QcResultCreate):
+    return qc_result_repo.create(db, result)
+
+
+def get_qc_results(db: Session, skip: int = 0, limit: int = 100):
+    return qc_result_repo.list(db, skip, limit)
+
+
+# Files CRUD ----------------------------------------------------------------
+
+def create_file(db: Session, file: schemas.files.FileCreate):
+    return file_repo.create(db, file)
+
+
+def get_files(db: Session, skip: int = 0, limit: int = 100):
+    return file_repo.list(db, skip, limit)
+
+
+def create_file_link(db: Session, link: schemas.files.FileLinkCreate):
+    return file_link_repo.create(db, link)
+
+
+def get_file_links(db: Session, skip: int = 0, limit: int = 100):
+    return file_link_repo.list(db, skip, limit)
+
+
+# Request/Shipment Items CRUD ----------------------------------------------
+
+def create_request_item(db: Session, item: schemas.request_items.RequestItemCreate):
+    return request_item_repo.create(db, item)
+
+
+def get_request_items(db: Session, skip: int = 0, limit: int = 100):
+    return request_item_repo.list(db, skip, limit)
+
+
+def create_shipment_item(db: Session, item: schemas.shipment_items.ShipmentItemCreate):
+    return shipment_item_repo.create(db, item)
+
+
+def get_shipment_items(db: Session, skip: int = 0, limit: int = 100):
+    return shipment_item_repo.list(db, skip, limit)

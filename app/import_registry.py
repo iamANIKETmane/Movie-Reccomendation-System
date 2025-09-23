@@ -29,20 +29,25 @@ inflector = inflect.engine()
 logger = logging.getLogger("app.import_registry")  # or use __name__ for per-file loggers
 
 # Discover all schema modules (e.g., app.schemas.samples, etc.)
+def _pascalize(name: str) -> str:
+    """Convert snake_case to PascalCase (e.g., sample_event -> SampleEvent)."""
+    return "".join(part.capitalize() for part in name.split("_"))
+
+
 for _, module_name, _ in pkgutil.iter_modules(schemas.__path__, schemas.__name__ + "."):
     try:
         mod = importlib.import_module(module_name)
         table_name = module_name.split(".")[-1]  # e.g., "samples"
         singular = inflector.singular_noun(table_name) or table_name
-        capitalized = singular.capitalize()
+        class_name = _pascalize(singular)
 
         expected_names = {
-        "schema": f"{capitalized}Create",
-        "model": capitalized,
-        "create_fn": f"create_{singular}",
-        "get_fn": f"get_{singular}",
-        "list_fn": f"get_{table_name}",
-        "delete_fn": f"delete_{singular}",
+            "schema": f"{class_name}Create",
+            "model": class_name,
+            "create_fn": f"create_{singular}",
+            "get_fn": f"get_{singular}",
+            "list_fn": f"get_{table_name}",
+            "delete_fn": f"delete_{singular}",
         }
 
         # --- Load from modules ---
@@ -106,6 +111,5 @@ logger.info("Import registry loaded with %d table(s).", len(import_registry))
 # Do not raise an exception if some definitions are missing.  This allows
 # partial functionality (e.g., importing known tables) while highlighting
 # configuration issues via the log above.
-
 
 

@@ -36,6 +36,7 @@ from dashboard_streamlit.ui import (
     link_documents,
     request_samples,
     view_samples,
+    inventory,
 )
 
 check_login_token()
@@ -54,8 +55,15 @@ st.title("Sample Tracking Dashboard")
 st.write(f"Logged in as **{st.session_state['user']['email']}**")
 
 # Instantiate the main navigation tabs and render their associated modules.
-tab1, tab2, tab3, tab4, tab5 = st.tabs(
-    ["View & Filter", "Import", "Manual Add", "Link Documents", "Request Samples"]
+tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(
+    [
+        "View & Filter",
+        "Import",
+        "Manual Add",
+        "Link Documents",
+        "Request Samples",
+        "Inventory",
+    ]
 )
 
 if "active_tab" not in st.session_state:
@@ -82,3 +90,7 @@ with tab4:
 with tab5:
     st.session_state["active_tab"] = 5
     request_samples.render()
+
+with tab6:
+    st.session_state["active_tab"] = 6
+    inventory.render()
